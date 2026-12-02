@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <script src="school.config.js"></script>
+  <!-- Three.js 3D Engine -->
+  <script src="js/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Divine Light School">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Divine Light School, Ogijo, Ogun State. Premier co-educational school offering British-Nigerian curriculum from Creche to Senior Secondary College.">
+
+  <title>Divine Light School &mdash; Gateway to Academic Excellence &amp; Moral Integrity | Ogijo, Ogun State</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+
+  <!-- Tailwind CSS & Font Awesome -->
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sky: {
+              50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc',
+              400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
+              800: '#075985', 900: '#0c4a6e', 950: '#082f49',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/custom.css">
+
+  <style>
+    /* iOS & Android native app feel */
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    .pb-safe { padding-bottom: calc(74px + env(safe-area-inset-bottom, 12px)); }
+    .bottom-app-bar {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  
+    /* ════ Sophisticated 3D Animations & Kinetic Micro-Interactions ════ */
+    .hero-perspective {
+      perspective: 1200px;
+    }
+    .tilt-card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.25s ease;
+      will-change: transform;
+    }
+    .tilt-card-3d:hover {
+      box-shadow: 0 30px 60px -15px rgba(2, 132, 199, 0.25), 0 0 20px rgba(56, 189, 248, 0.15);
+    }
+    .tilt-card-inner {
+      transform: translateZ(28px);
+    }
+    .floating-3d-badge {
+      animation: floatBadge 4s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .floating-3d-badge-alt {
+      animation: floatBadgeAlt 5s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    @keyframes floatBadge {
+      0% { transform: translateY(0px) rotate(0deg) translateZ(10px); }
+      100% { transform: translateY(-8px) rotate(1.5deg) translateZ(25px); }
+    }
+    @keyframes floatBadgeAlt {
+      0% { transform: translateY(0px) rotate(0deg) translateZ(15px); }
+      100% { transform: translateY(9px) rotate(-1.5deg) translateZ(30px); }
+    }
+    .mesh-gradient-bg {
+      background: radial-gradient(circle at 20% 30%, rgba(2, 132, 199, 0.18) 0%, transparent 45%),
+                  radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.15) 0%, transparent 45%),
+                  radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.08) 0%, transparent 55%);
+    }
+    .glow-ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(40px);
+      opacity: 0.35;
+      animation: pulseGlow 6s ease-in-out infinite alternate;
+    }
+    @keyframes pulseGlow {
+      0% { opacity: 0.25; transform: scale(0.95); }
+      100% { opacity: 0.45; transform: scale(1.08); }
+    }
+
+  </style>
+
+  <link rel="manifest" href="manifest.json">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-sky-500 selection:text-white pb-safe lg:pb-0">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       1. TOP INSTITUTIONAL UTILITY BAR (Live Clock & Quick Contact)
+       ═══════════════════════════════════════════════════════════════ -->
+  <aside aria-label="Campus Information" class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800 hidden sm:block">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-5">
+        <span class="flex items-center gap-1.5 text-slate-300 font-medium">
+          <i class="fas fa-map-marker-alt text-sky-400"></i>
+          <span class="school-address-text">5-7 Olukayode St, Imoro, Ogijo, Ogun State</span>
+        </span>
+        <span class="text-slate-700">&bull;</span>
+        <a href="tel:09053126809" class="flex items-center gap-1.5 hover:text-white transition">
+          <i class="fas fa-phone-alt text-emerald-400"></i>
+          <span class="school-phone-text">09053126809</span>
+        </a>
+        <span class="text-slate-700">&bull;</span>
+        <span class="text-sky-300 font-semibold flex items-center gap-1.5">
+          <i class="fas fa-graduation-cap text-sky-400"></i>
+          <span class="school-session-text">2026/2027 Academic Session</span>
+        </span>
+      </div>
+
+      <!-- Live Clock -->
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center gap-1.5 text-sky-300 bg-slate-800/80 px-2.5 py-0.5 rounded border border-slate-700 font-mono text-[11px]">
+            <i class="far fa-clock text-sky-400"></i>
+            <span id="top-clock-time">--:--:--</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       2. PRIMARY BRAND HEADER & NAVIGATION
+       ═══════════════════════════════════════════════════════════════ -->
+  <header class="glass-nav sticky top-0 z-40 border-b border-slate-200/80 shadow-sm transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      
+      <!-- School Identity & Official Crest -->
+      <a href="index.html" class="flex items-center space-x-3 group">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-700 via-sky-600 to-indigo-800 flex items-center justify-center text-white shadow-md shadow-sky-600/30 group-hover:scale-105 transition-transform duration-300">
+          <i class="fas fa-graduation-cap text-2xl text-sky-200"></i>
+        </div>
+        <div>
+          <div class="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight school-name-text">
+            DIVINE LIGHT SCHOOL
+          </div>
+          <div class="text-[10px] sm:text-[11px] font-bold text-sky-700 uppercase tracking-wider school-motto-text">
+            Gateway to Academic Excellence &amp; Moral Integrity
+          </div>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Menu -->
+      <nav class="hidden lg:flex items-center space-x-7 text-xs font-bold text-slate-600">
+        <a href="#about" class="hover:text-sky-600 transition flex items-center gap-1.5 py-2">
+          <span>About DPS</span>
+        </a>
+        <a href="#academics" class="hover:text-sky-600 transition flex items-center gap-1.5 py-2">
+          <span>Academics</span>
+        </a>
+        <a href="#facilities" class="hover:text-sky-600 transition flex items-center gap-1.5 py-2">
+          <span>Facilities</span>
+        </a>
+        <a href="#clearance" class="hover:text-sky-600 text-sky-700 font-extrabold transition flex items-center gap-1.5 py-2">
+          <i class="fas fa-id-card text-sky-500"></i>
+          <span>Parent Clearance</span>
+        </a>
+        <a href="#admissions" class="hover:text-sky-600 transition flex items-center gap-1.5 py-2">
+          <span>Admissions</span>
+        </a>
+        <a href="#contact" class="hover:text-sky-600 transition flex items-center gap-1.5 py-2">
+          <span>Contact</span>
+        </a>
+      </nav>
+
+      <!-- Action Buttons (Desktop) -->
+      <div class="hidden lg:flex items-center space-x-3">
+        <a 
+          href="#admissions" 
+          class="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 shadow-md shadow-sky-600/25 transition flex items-center gap-1.5"
+        >
+          <i class="fas fa-paper-plane text-sky-200"></i>
+          <span>Enroll 2026/2027</span>
+        </a>
+      </div>
+
+      <!-- Mobile Hamburger Button -->
+      <div class="flex items-center space-x-2 lg:hidden">
+        <button 
+          type="button" 
+          id="mobileMenuBtn" 
+          onclick="toggleMobileDrawer()" 
+          class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 border border-slate-200 transition focus:outline-none"
+          aria-label="Toggle navigation menu"
+        >
+          <i class="fas fa-bars text-lg" id="menuIcon"></i>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Mobile Drawer Menu (Slide-out / Expand) -->
+    <div id="mobileDrawer" class="hidden lg:hidden border-t border-slate-200 bg-white/98 px-5 py-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 text-xs text-slate-500">
+        <span class="flex items-center gap-1.5">
+          <i class="fas fa-map-marker-alt text-sky-500"></i> Ogijo, Ogun State
+        </span>
+        <span class="font-mono text-sky-600 font-bold" id="drawer-clock-time">--:--:--</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+        <a href="#about" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-school text-sky-500"></i> About DPS
+        </a>
+        <a href="#academics" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-graduation-cap text-indigo-500"></i> Academics
+        </a>
+        <a href="#facilities" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-flask text-emerald-500"></i> Facilities
+        </a>
+        <a href="#clearance" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-id-card text-purple-500"></i> Clearance
+        </a>
+        <a href="#admissions" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-user-plus text-amber-500"></i> Admissions
+        </a>
+        <a href="#contact" onclick="toggleMobileDrawer()" class="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 transition flex items-center gap-2">
+          <i class="fas fa-envelope text-rose-500"></i> Contact
+        </a>
+      </div>
+      <div class="pt-2 flex gap-2">
+        <a 
+          href="#admissions" 
+          onclick="toggleMobileDrawer()" 
+          class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-600 text-center flex items-center justify-center gap-1.5 shadow-md shadow-sky-600/30"
+        >
+          <i class="fas fa-paper-plane text-sky-200"></i> Enroll Now
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       3. INSTITUTIONAL HERO SECTION
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="hero" class="relative min-h-[620px] lg:min-h-[680px] flex items-center bg-slate-950 overflow-hidden text-white">
+    <!-- Rich Campus Photographic Background with Gradient Overlay -->
+    <div class="absolute inset-0 z-0">
+      <img 
+        src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1920&q=80" 
+        alt="Divine Light School Campus" 
+        class="w-full h-full object-cover object-center filter brightness-[0.25] scale-105 transition-transform duration-1000"
+      >
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-sky-950/75"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px] opacity-15"></div>
+    </div>
+
+        <!-- Sophisticated Kinetic 3D Portal Canvas -->
+    <canvas id="hero-3d-bg-canvas" class="absolute inset-0 z-[1] w-full h-full pointer-events-none opacity-85"></canvas>
+    
+    <!-- Ambient 3D Glowing Orbs -->
+    <div class="glow-ring w-96 h-96 bg-sky-500 -top-20 -left-20 z-[2]"></div>
+    <div class="glow-ring w-80 h-80 bg-emerald-500 -bottom-20 -right-20 z-[2]"></div>
+    <div class="glow-ring w-72 h-72 bg-amber-500 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[2] opacity-20"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 w-full hero-perspective">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        
+        <!-- Left: School Vision, Mission & Calls to Action -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-emerald-400/40 text-white text-xs font-semibold backdrop-blur-md shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Premier Co-Educational Citadel &bull; <strong class="text-emerald-300">Ogijo, Ogun State</strong></span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12]">
+            Nurturing Academic Excellence, <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-sky-300 to-emerald-300">Moral Integrity</span> &amp; Global Leaders.
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl font-normal leading-relaxed">
+            Welcome to <strong>Divine Light School</strong>. We provide an inspiring British-Nigerian curriculum from Creche and Primary through Junior and Senior Secondary College. Equipped with ultra-modern science laboratories, LaTeX-enabled JAMB CBT assessment systems, and twice-daily attendance monitoring in a serene, disciplined campus environment.
+          </p>
+
+          <!-- Core Institutional Pillar Badges -->
+          <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-2 border-t border-slate-800/80 max-w-lg">
+            <div class="p-2 sm:p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-xl sm:text-2xl font-black text-emerald-400">100%</div>
+              <div class="text-[10px] sm:text-xs text-slate-400 font-medium">WAEC &amp; BECE Success</div>
+            </div>
+            <div class="p-2 sm:p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-xl sm:text-2xl font-black text-sky-400">JAMB CBT</div>
+              <div class="text-[10px] sm:text-xs text-slate-400 font-medium">LaTeX Formula Lab</div>
+            </div>
+            <div class="p-2 sm:p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-xl sm:text-2xl font-black text-amber-400">AM &amp; PM</div>
+              <div class="text-[10px] sm:text-xs text-slate-400 font-medium">Dual Daily Attendance</div>
+            </div>
+          </div>
+
+          <!-- Action CTA Buttons -->
+          <div class="flex flex-wrap gap-3 pt-3">
+            <a 
+              href="#admissions" 
+              class="px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-900 bg-sky-300 hover:bg-sky-200 shadow-lg shadow-sky-400/25 transition flex items-center gap-2"
+            >
+              <i class="fas fa-file-alt text-sky-900"></i>
+              <span>Admissions 2026/2027</span>
+            </a>
+            <a 
+              href="#clearance" 
+              class="px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-slate-800/90 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-2"
+            >
+              <i class="fas fa-search text-emerald-400"></i>
+              <span>Check Student Clearance</span>
+            </a>
+            <a 
+              href="#about" 
+              class="px-5 py-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 hover:text-white transition flex items-center gap-2"
+            >
+              <span>Explore Campus</span>
+              <i class="fas fa-arrow-right text-xs"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right: Institutional Highlights Card -->
+        <div class="lg:col-span-5">
+          <div class="bg-slate-900/90 backdrop-blur-xl border border-slate-800/80 p-6 sm:p-8 rounded-3xl shadow-2xl space-y-4 tilt-card-3d" id="hero-tilt-card">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span class="text-[10px] font-black text-sky-400 uppercase tracking-widest">Citadel of Excellence</span>
+                <h2 class="text-lg font-bold text-white"><span class="school-short-name-text">Divine Light School</span> Advantage</h2>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg font-bold">
+                <i class="fas fa-award"></i>
+              </div>
+            </div>
+
+            <!-- Floating 3D Micro-Pill -->
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="floating-3d-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-[11px] font-bold shadow-sm">
+                <i class="fas fa-sparkles text-sky-400"></i> British &amp; Nigerian Curriculum
+              </span>
+              <span class="floating-3d-badge-alt inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold shadow-sm">
+                <i class="fas fa-check-circle text-emerald-400"></i> WAEC / BECE Accredited
+              </span>
+            </div>
+
+            <!-- Advantage 1 -->
+            <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex items-start space-x-3.5">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-base flex-shrink-0 mt-0.5">
+                <i class="fas fa-child"></i>
+              </div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white">From Creche to Senior College</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Seamless, structured learning continuum: Early Years, Primary 1-6, Junior College &amp; Senior Secondary.</p>
+              </div>
+            </div>
+
+            <!-- Advantage 2 -->
+            <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex items-start space-x-3.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-base flex-shrink-0 mt-0.5">
+                <i class="fas fa-atom"></i>
+              </div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Practical Science &amp; STEM Lab</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Hands-on Physics, Chemistry, Biology &amp; Computer laboratory practicals adhering to WAEC &amp; Cambridge standards.</p>
+              </div>
+            </div>
+
+            <!-- Advantage 3 -->
+            <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex items-start space-x-3.5">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-base flex-shrink-0 mt-0.5">
+                <i class="fas fa-shield-heart"></i>
+              </div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Moral Discipline &amp; Character</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Nurturing high moral integrity, respectful culture, leadership grooming, and personal accountability in every learner.</p>
+              </div>
+            </div>
+
+            <!-- Advantage 4 -->
+            <div class="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex items-start space-x-3.5">
+              <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-base flex-shrink-0 mt-0.5">
+                <i class="fas fa-map-marked-alt"></i>
+              </div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Ogijo Campus Location</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5"><span class="school-address-text">5-7 Olukayode Street, Imoro, Ogijo</span>. Safe, gated, and easily accessible along the Sagamu-Ikorodu corridor.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       4. ABOUT DIVINE LIGHT SCHOOL & LEADERSHIP WELCOME
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="about" class="py-16 sm:py-20 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- Visual Column -->
+        <div class="lg:col-span-5 relative">
+          <div class="rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-100">
+            <img 
+              src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1000&q=80" 
+              alt="Divine Light School Campus Complex" 
+              class="w-full h-80 sm:h-96 object-cover"
+            >
+          </div>
+          <!-- Floating Credential Card -->
+          <div class="absolute -bottom-6 -right-4 sm:right-6 bg-slate-900 text-white p-5 rounded-2xl shadow-xl border border-slate-700 max-w-xs">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
+                <i class="fas fa-certificate"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-300">Govt. Approved &amp; Accredited</div>
+                <div class="text-sm font-extrabold text-white">WAEC &amp; BECE Examination Center</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Text Content -->
+        <div class="lg:col-span-7 space-y-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
+              Welcome to Divine Light School
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-3 leading-tight">
+              A Culture of Distinction, Diligence and Integrity
+            </h2>
+          </div>
+
+          <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+            At <strong>Divine Light School</strong>, we believe every child is endowed with boundless potential waiting to be ignited. Located in the serene town of Ogijo, Ogun State, our institution has stood as an oasis of rigorous academics, Christian moral values, and wholesome character formation.
+          </p>
+
+          <p class="text-slate-600 text-sm leading-relaxed">
+            From our Early Years foundation where curiosity is cultivated, through Junior Secondary where BECE candidates achieve distinctions, to our Senior Secondary College where students excel in Science, Arts, and Commercial tracks for WAEC and JAMB &mdash; our dedicated educators nurture every learner with individualized care.
+          </p>
+
+          <!-- Core Pillars Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <i class="fas fa-brain text-sky-600 text-xl mb-1.5"></i>
+              <div class="font-bold text-xs text-slate-900">Academic Rigour</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Top examination records</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <i class="fas fa-shield-alt text-emerald-600 text-xl mb-1.5"></i>
+              <div class="font-bold text-xs text-slate-900">Moral Grounding</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Godly values &amp; ethics</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <i class="fas fa-laptop-code text-indigo-600 text-xl mb-1.5"></i>
+              <div class="font-bold text-xs text-slate-900">Digital Fluency</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">JAMB CBT &amp; ICT center</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <i class="fas fa-users text-amber-600 text-xl mb-1.5"></i>
+              <div class="font-bold text-xs text-slate-900">Leadership</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Global visionaries</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       5. ACADEMIC DIVISIONS & CURRICULUM
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="academics" class="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="text-xs font-bold uppercase tracking-widest text-sky-700 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
+          Academic Architecture
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-3">
+          Comprehensive British-Nigerian Curriculum
+        </h2>
+        <p class="text-slate-600 text-sm mt-2">
+          Tailored learning pathways from early childhood development to university preparatory senior secondary divisions.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <!-- Cohort 1: Early Years & Primary -->
+        <div class="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-5">
+              <i class="fas fa-child"></i>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/70 px-2.5 py-0.5 rounded-full">
+              Foundation Stage
+            </span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-2">Early Years &amp; Primary School</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Day Care, Creche, Nursery 1 &amp; 2, and Primary 1 through 6. Cultivating literacy, numeracy, scientific curiosity, phonetics, and social dexterity in a joyful, secure atmosphere.
+            </p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500"></i> Phonics &amp; Diction Mastery</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500"></i> Mathematics &amp; Quantitative Logic</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500"></i> Hands-on Discovery &amp; Arts</li>
+            </ul>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-500">Ages: 6 months &ndash; 11 years</span>
+          </div>
+        </div>
+
+        <!-- Cohort 2: Junior Secondary College -->
+        <div class="bg-white rounded-3xl p-7 border-2 border-sky-500 shadow-lg relative flex flex-col justify-between">
+          <div class="absolute -top-3.5 right-6 bg-sky-600 text-white text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
+            BECE Center
+          </div>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-2xl mb-5">
+              <i class="fas fa-school"></i>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">
+              Middle School
+            </span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-2">Junior College (JSS 1 &ndash; 3)</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              JSS 1A/B, JSS 2A/B, and JSS 3A/B. Building academic stamina, critical thinking, Basic Technology, and intensive coaching for the Basic Education Certificate Examination (BECE).
+            </p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <li class="flex items-center gap-2"><i class="fas fa-check text-sky-500"></i> Basic Science &amp; Technology Practical</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-sky-500"></i> Business Studies &amp; ICT</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-sky-500"></i> BECE Extension Intensive Tutorials</li>
+            </ul>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-500">Examinations: BECE &amp; State Checkpoint</span>
+          </div>
+        </div>
+
+        <!-- Cohort 3: Senior Secondary College -->
+        <div class="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-2xl mb-5">
+              <i class="fas fa-graduation-cap"></i>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">
+              Senior Secondary
+            </span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-2">Senior College (SSS 1 &ndash; 3)</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Pure Sciences, Arts &amp; Humanities, and Commercial divisions. High-rigour curriculum preparing candidates for WAEC, NECO, and JAMB UTME with standard CBT practice.
+            </p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <li class="flex items-center gap-2"><i class="fas fa-check text-purple-500"></i> Science: Physics, Chemistry, Biology, F/Maths</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-purple-500"></i> Arts: Literature, Government, CRS/IRS</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-purple-500"></i> Commercial: Accounting, Commerce, Economics</li>
+            </ul>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-500">Examinations: WAEC, NECO &amp; JAMB UTME</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       6. CAMPUS FACILITIES & LEARNING INFRASTRUCTURE
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="facilities" class="py-16 sm:py-20 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="text-xs font-bold uppercase tracking-widest text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
+          World-Class Infrastructure
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-3">
+          Inside Divine Light School Campus, Ogijo
+        </h2>
+        <p class="text-slate-600 text-sm mt-2">
+          Modern educational facilities designed to nurture academic giants, sports champions, and grounded leaders.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        
+        <!-- Facility 1: STEM Science Labs -->
+        <div class="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300">
+          <div class="h-56 overflow-hidden relative">
+            <img 
+              src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=800&q=80" 
+              alt="Science Laboratory" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            >
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-4 text-xs font-bold text-sky-300 bg-slate-900/80 px-2.5 py-0.5 rounded-lg border border-slate-700">
+              STEM &amp; Innovation
+            </span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-lg font-bold text-slate-900">Ultra-Modern Science Laboratories</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Equipped with precision apparatus for Physics, Chemistry, and Biology practicals adhering strictly to WAEC and Cambridge benchmarks.
+            </p>
+          </div>
+        </div>
+
+        <!-- Facility 2: LaTeX JAMB CBT Center -->
+        <div class="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300">
+          <div class="h-56 overflow-hidden relative">
+            <img 
+              src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80" 
+              alt="Computer Based Test Center" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            >
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-4 text-xs font-bold text-emerald-300 bg-slate-900/80 px-2.5 py-0.5 rounded-lg border border-slate-700">
+              JAMB Standard CBT
+            </span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-lg font-bold text-slate-900">LaTeX CBT Assessment Laboratory</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Modern networked workstations supporting KaTeX mathematical formula rendering, timing simulations, and instant score reconciliation.
+            </p>
+          </div>
+        </div>
+
+        <!-- Facility 3: E-Library & Resource Hub -->
+        <div class="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300">
+          <div class="h-56 overflow-hidden relative">
+            <img 
+              src="https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80" 
+              alt="Digital Library" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            >
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-4 text-xs font-bold text-amber-300 bg-slate-900/80 px-2.5 py-0.5 rounded-lg border border-slate-700">
+              Research &amp; Study
+            </span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-lg font-bold text-slate-900">Digital Multimedia E-Library</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Over 25,000 digital textbooks, encyclopedia archives, approved NERDC curriculum readers, and quiet study cubicles.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       7. PARENT SELF-SERVICE FEE & CLEARANCE CHECKER
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="clearance" class="py-16 sm:py-20 bg-gradient-to-b from-slate-900 to-sky-950 text-white border-y border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="bg-slate-900/90 border border-sky-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl">
+        
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-widest">
+            <i class="fas fa-id-card mr-1.5"></i> Parent Self-Service
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white mt-3">
+            Verify Student Fee &amp; Exam Clearance Status
+          </h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2">
+            Instantly check current term fee status, past arrears, payment totals, and examination card clearance.
+          </p>
+        </div>
+
+        <!-- Search Form -->
+        <div class="max-w-xl mx-auto">
+          <form id="clearanceLookupForm" onsubmit="event.preventDefault(); lookupStudentClearance();" class="flex gap-2">
+            <div class="relative flex-1">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                <i class="fas fa-search"></i>
+              </div>
+              <input 
+                type="text" 
+                id="clearanceSearchInput" 
+                required
+                placeholder="Enter Student Reg No (e.g. DPS/2026/001)"
+                class="w-full pl-10 pr-4 py-3.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs sm:text-sm font-semibold focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 uppercase placeholder:normal-case placeholder:text-slate-500"
+              >
+            </div>
+            <button 
+              type="submit" 
+              class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-md shadow-sky-600/30 cursor-pointer"
+            >
+              <span>Verify</span>
+              <i class="fas fa-arrow-right text-xs"></i>
+            </button>
+          </form>
+
+          <p class="text-[11px] text-slate-400 text-center mt-3">
+            <i class="fas fa-shield-alt text-sky-400 mr-1"></i> Data synchronized with official school bursary database.
+          </p>
+        </div>
+
+        <!-- Result Box (Hidden until searched) -->
+        <div id="clearanceResultBox" class="hidden mt-6 p-5 sm:p-6 rounded-2xl bg-slate-950 border border-slate-800">
+          <div id="clearanceCardContent"></div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       8. ADMISSIONS 2026/2027 & ENQUIRY FORM
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="admissions" class="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200 shadow-xl">
+        
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="text-xs font-bold uppercase tracking-widest text-sky-700 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
+            Admissions 2026/2027 Academic Year
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-3">
+            Join the Citadel of Distinction
+          </h2>
+          <p class="text-slate-600 text-sm mt-2">
+            Admission forms are available for Creche, Nursery, Primary 1&ndash;6, JSS 1&ndash;3, and SSS 1&ndash;3.
+          </p>
+        </div>
+
+        <!-- 4-Step Admission Journey -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-10 text-center">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="w-8 h-8 rounded-full bg-sky-600 text-white font-bold text-sm flex items-center justify-center mx-auto mb-2">1</div>
+            <div class="font-bold text-xs text-slate-900">Application</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Submit form online or at campus</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="w-8 h-8 rounded-full bg-sky-600 text-white font-bold text-sm flex items-center justify-center mx-auto mb-2">2</div>
+            <div class="font-bold text-xs text-slate-900">Assessment</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Placement exam &amp; evaluation</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="w-8 h-8 rounded-full bg-sky-600 text-white font-bold text-sm flex items-center justify-center mx-auto mb-2">3</div>
+            <div class="font-bold text-xs text-slate-900">Interview</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Parent &amp; student dialogue</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center mx-auto mb-2">4</div>
+            <div class="font-bold text-xs text-slate-900">Enrollment</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Admission letter &amp; resumption</div>
+          </div>
+        </div>
+
+        <!-- Interactive Admission Enquiry Form -->
+        <form id="publicEnquiryForm" onsubmit="event.preventDefault(); submitPublicEnquiry();" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="enqName">Parent / Guardian Full Name *</label>
+              <input type="text" id="enqName" required placeholder="e.g. Chief &amp; Mrs. Adeleke" class="w-full p-3.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-200 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="enqPhone">WhatsApp Phone Number *</label>
+              <input type="tel" id="enqPhone" required placeholder="e.g. 09053126809" class="w-full p-3.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-200 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="enqEmail">Email Address *</label>
+              <input type="email" id="enqEmail" required placeholder="parent@example.com" class="w-full p-3.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-200 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="enqClass">Class of Entry</label>
+              <select id="enqClass" class="w-full p-3.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-200 focus:outline-none">
+                <option value="Creche / Nursery">Creche / Nursery</option>
+                <option value="Primary 1-6">Primary 1 &ndash; 6</option>
+                <option value="JSS 1">JSS 1 (Junior Secondary Year 1)</option>
+                <option value="JSS 2-3">JSS 2 &ndash; 3 (Transfer)</option>
+                <option value="SSS 1 Science">SSS 1 Science</option>
+                <option value="SSS 1 Art">SSS 1 Arts &amp; Humanities</option>
+                <option value="SSS 1 Commercial">SSS 1 Commercial</option>
+                <option value="SSS 2-3">SSS 2 &ndash; 3 (Transfer)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="enqNote">Tour Request or Specific Enquiry</label>
+            <textarea id="enqNote" rows="3" placeholder="Tell us about your ward or your preferred campus visit date..." class="w-full p-3.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-200 focus:outline-none"></textarea>
+          </div>
+
+          <button 
+            type="submit" 
+            class="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 text-white font-bold text-sm shadow-md shadow-sky-600/30 transition cursor-pointer"
+          >
+            Submit Admission Enquiry
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       9. CAMPUS LOCATION, OFFICIAL BANKING & CONTACT
+       ═══════════════════════════════════════════════════════════════ -->
+  <section id="contact" class="py-16 sm:py-20 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+        <!-- Physical Location -->
+        <div class="p-8 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">
+            <i class="fas fa-map-marked-alt"></i>
+          </div>
+          <h3 class="text-xl font-extrabold text-slate-900">Ogijo Campus Location</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            <strong>Divine Light School</strong> is located in the peaceful educational corridor of Imoro, Ogijo, Ogun State. Easily connected from Ikorodu, Sagamu, and surrounding Ogun/Lagos border towns.
+          </p>
+          <div class="space-y-2 text-xs text-slate-700 border-t border-slate-200 pt-3">
+            <div class="flex items-start gap-2.5">
+              <i class="fas fa-map-pin text-sky-600 mt-0.5"></i>
+              <span><strong>Address:</strong> <span class="school-address-text">5-7 Olukayode Street, Imoro, Ogijo, Ogun State, Nigeria</span></span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i class="fas fa-phone-alt text-emerald-600"></i>
+              <span><strong>Phone:</strong> <span class="school-phone-text">09053126809</span></span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i class="fas fa-envelope text-indigo-600"></i>
+              <span><strong>Email:</strong> admin@divinelightschool.edu.ng</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i class="fas fa-clock text-amber-600"></i>
+              <span><strong>Office Hours:</strong> Monday &ndash; Friday, 7:30 AM &ndash; 4:00 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Bursary Bank Details -->
+        <div class="p-8 rounded-3xl bg-slate-900 text-white border border-slate-800 space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
+            <i class="fas fa-university"></i>
+          </div>
+          <h3 class="text-xl font-extrabold text-white">Official Bursary Account</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            All tuition, BECE/WAEC exam fees, and development levies should be paid directly into the designated institutional bank account.
+          </p>
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400">Bank Name:</span>
+              <strong class="text-white">Zenith Bank Plc</strong>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400">Account Name:</span>
+              <strong class="text-sky-300">DIVINE LIGHT SCHOOL - BURSARY</strong>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400">Account Number:</span>
+              <strong class="text-emerald-400 font-mono text-base tracking-wider">1012345678</strong>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 italic">
+            * Always use the learner's full name and Reg No as payment reference, and present your teller or e-receipt to the bursary office for clearance.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       10. FOOTER & INSTITUTIONAL SIGNATURE
+       ═══════════════════════════════════════════════════════════════ -->
+  <footer class="bg-slate-950 text-slate-400 text-xs py-12 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <!-- Brand Identity -->
+        <div class="space-y-3">
+          <div class="flex items-center space-x-2 text-white font-bold text-base">
+            <i class="fas fa-graduation-cap text-sky-400"></i>
+            <span class="school-name-text">DIVINE LIGHT SCHOOL</span>
+          </div>
+          <p class="text-slate-400 text-[11px] leading-relaxed school-motto-text">
+            Gateway to Academic Excellence &amp; Moral Integrity
+          </p>
+          <div class="text-[11px] text-slate-400">
+            Campus: <span class="school-address-text">5-7 Olukayode St, Imoro, Ogijo, Ogun State</span>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div>
+          <h4 class="text-white font-semibold text-xs uppercase tracking-wider mb-3">Institutional Links</h4>
+          <ul class="space-y-2">
+            <li><a href="#about" class="hover:text-white transition">About Divine Light School</a></li>
+            <li><a href="#academics" class="hover:text-white transition">Academics &amp; Cohorts</a></li>
+            <li><a href="#facilities" class="hover:text-white transition">Campus Facilities</a></li>
+            <li><a href="#clearance" class="hover:text-white transition">Parent Clearance Checker</a></li>
+            <li><a href="#admissions" class="hover:text-white transition">Admissions 2026/2027</a></li>
+          </ul>
+        </div>
+
+        <!-- Academics -->
+        <div>
+          <h4 class="text-white font-semibold text-xs uppercase tracking-wider mb-3">Academic Divisions</h4>
+          <ul class="space-y-2 text-[11px]">
+            <li>Creche, Nursery &amp; Early Years</li>
+            <li>Primary School (Classes 1&ndash;6)</li>
+            <li>Junior College (JSS 1&ndash;3 &bull; BECE)</li>
+            <li>Senior Science &amp; Technology</li>
+            <li>Senior Arts &amp; Commercial</li>
+          </ul>
+        </div>
+
+        <!-- Staff Access Portal -->
+        <div>
+          <h4 class="text-white font-semibold text-xs uppercase tracking-wider mb-3">Staff &amp; Operations</h4>
+          <p class="text-[11px] text-slate-400 mb-3">
+            Authorized administrative officers and faculty members can authenticate via the restricted portal gateway.
+          </p>
+          <button 
+            type="button" 
+            onclick="openStaffGatewayModal()" 
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-sky-400 border border-slate-700 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-sm"
+          >
+            <i class="fas fa-shield-alt text-sky-400"></i>
+            <span>Staff Gateway Access</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Footer Bottom Copyright & Quick Links -->
+      <div class="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+        <div>
+          &copy; 2026/2027 <span class="school-name-text font-semibold text-slate-400">DIVINE LIGHT SCHOOL</span>. All rights reserved.
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="login.html" class="hover:text-slate-300 transition flex items-center gap-1">
+            <i class="fas fa-user-shield text-sky-400"></i> Admin Portal
+          </a>
+          <span class="text-slate-700">&bull;</span>
+          <a href="teacher-login.html" class="hover:text-slate-300 transition flex items-center gap-1">
+            <i class="fas fa-chalkboard-teacher text-emerald-400"></i> Teacher Portal
+          </a>
+          <span class="text-slate-700">&bull;</span>
+          <a href="cbt/index.html" class="hover:text-slate-300 transition flex items-center gap-1">
+            <i class="fas fa-laptop-code text-amber-400"></i> Student CBT
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       12. STAFF PORTAL GATEWAY MODAL (Protected Authorized Access)
+       ═══════════════════════════════════════════════════════════════ -->
+  <div id="staffGatewayModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 p-6 text-white text-center relative">
+        <button 
+          type="button" 
+          onclick="closeStaffGatewayModal()" 
+          class="absolute top-4 right-4 text-slate-400 hover:text-white text-sm w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center transition"
+        >
+          <i class="fas fa-times"></i>
+        </button>
+        <div class="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-300 flex items-center justify-center text-xl mx-auto mb-2 border border-sky-500/30">
+          <i class="fas fa-shield-alt"></i>
+        </div>
+        <h3 class="text-lg font-black tracking-tight">Staff &amp; Operations Gateway</h3>
+        <p class="text-xs text-slate-300 mt-0.5">Restricted to authorized Divine Light School staff</p>
+      </div>
+
+      <!-- Modal Options -->
+      <div class="p-6 space-y-3">
+        <!-- Admin Portal Option -->
+        <a 
+          href="admin/index.html" 
+          class="p-4 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 flex items-center justify-between transition group"
+        >
+          <div class="flex items-center space-x-3.5">
+            <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center text-lg shadow-md shadow-sky-600/30">
+              <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-900 group-hover:text-sky-700">Administrative Operations</h4>
+              <p class="text-[11px] text-slate-500">Principal, Bursar &amp; Records Office</p>
+            </div>
+          </div>
+          <i class="fas fa-arrow-right text-slate-400 group-hover:text-sky-600 text-xs"></i>
+        </a>
+
+        <!-- Teacher & Class Portal Option -->
+        <a 
+          href="teacher-login.html" 
+          class="p-4 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 flex items-center justify-between transition group"
+        >
+          <div class="flex items-center space-x-3.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow-md shadow-emerald-600/30">
+              <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-900 group-hover:text-emerald-700">Faculty &amp; Teacher Portal</h4>
+              <p class="text-[11px] text-slate-500">Attendance Register &amp; Performance</p>
+            </div>
+          </div>
+          <i class="fas fa-arrow-right text-slate-400 group-hover:text-emerald-600 text-xs"></i>
+        </a>
+
+        <!-- Student CBT Examination Center Option -->
+        <a 
+          href="cbt/index.html" 
+          class="p-4 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 flex items-center justify-between transition group"
+        >
+          <div class="flex items-center space-x-3.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center text-lg shadow-md shadow-amber-600/30">
+              <i class="fas fa-laptop-code"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-900 group-hover:text-amber-700">Student CBT Examination</h4>
+              <p class="text-[11px] text-slate-500">JAMB &amp; BECE Computer-Based Test</p>
+            </div>
+          </div>
+          <i class="fas fa-arrow-right text-slate-400 group-hover:text-amber-600 text-xs"></i>
+        </a>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 text-center text-[11px] text-slate-500">
+        Unauthorized access attempts are monitored and logged.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       13. CLIENT SCRIPTS (Live Clock, Clearance, Enquiry, PWA)
+       ═══════════════════════════════════════════════════════════════ -->
+  <script src="js/dps-students.js?v=20261122"></script>
+  <script src="js/data.js"></script>
+  <script>
+    // Live Institutional Clock
+    function updateInstitutionalClock() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("en-GB", { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString("en-GB", { hour12: true });
+      const full = `${dateStr} • ${timeStr}`;
+
+      const topClock = document.getElementById("top-clock-time");
+      if (topClock) topClock.textContent = full;
+
+      const drawerClock = document.getElementById("drawer-clock-time");
+      if (drawerClock) drawerClock.textContent = timeStr;
+    }
+    updateInstitutionalClock();
+    setInterval(updateInstitutionalClock, 1000);
+
+    // Mobile Drawer Toggle
+    function toggleMobileDrawer() {
+      const drawer = document.getElementById("mobileDrawer");
+      const icon = document.getElementById("menuIcon");
+      if (!drawer) return;
+      const isHidden = drawer.classList.contains("hidden");
+      if (isHidden) {
+        drawer.classList.remove("hidden");
+        if (icon) icon.className = "fas fa-times text-lg";
+      } else {
+        drawer.classList.add("hidden");
+        if (icon) icon.className = "fas fa-bars text-lg";
+      }
+    }
+
+    // Staff Gateway Modal Handlers
+    function openStaffGatewayModal() {
+      const modal = document.getElementById("staffGatewayModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+    function closeStaffGatewayModal() {
+      const modal = document.getElementById("staffGatewayModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    // Dismiss modal on backdrop click or ESC
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeStaffGatewayModal();
+    });
+    const staffModal = document.getElementById("staffGatewayModal");
+    if (staffModal) {
+      staffModal.addEventListener("click", (e) => {
+        if (e.target === staffModal) closeStaffGatewayModal();
+      });
+    }
+
+    // Live Student Fee Clearance Lookup
+    function lookupStudentClearance() {
+      const input = document.getElementById('clearanceSearchInput').value.trim();
+      const resultBox = document.getElementById('clearanceResultBox');
+      const content = document.getElementById('clearanceCardContent');
+
+      if (!input) return;
+
+      if (!window.RichVineDB || !window.RichVineDB.getStudents) {
+        resultBox.classList.remove('hidden');
+        content.innerHTML = '<div class="text-amber-400 text-xs">System database initializing. Please try again.</div>';
+        return;
+      }
+
+      // Search student by regNo or ID or Name
+      const students = window.RichVineDB.getStudents();
+      const cleanQuery = input.toLowerCase().trim();
+      const student = students.find(s => {
+        const sId = (s.id || '').toLowerCase();
+        const sReg = (s.regNo || '').toLowerCase();
+        const sName = (s.fullName || s.name || `${s.firstName || ''} ${s.lastName || ''}`).toLowerCase();
+        return sId === cleanQuery || sReg === cleanQuery || sName.includes(cleanQuery);
+      });
+
+      resultBox.classList.remove('hidden');
+
+      if (!student) {
+        content.innerHTML = `
+          <div class="text-center py-5 text-red-400 text-xs font-semibold">
+            <i class="fas fa-exclamation-triangle text-xl mb-2 block"></i>
+            No candidate record found matching: "<strong>${input}</strong>". Please verify your Registration Number with the Divine Light School Bursary Office.
+          </div>
+        `;
+        return;
+      }
+
+      const bal = window.RichVineDB.getStudentBalance(student.id);
+      const isCleared = bal && bal.totalOutstanding <= 0;
+      const studentDisplayName = student.fullName || student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || 'Candidate';
+      const studentClass = student.currentClass || student.class || 'Learner';
+
+      content.innerHTML = `
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-4">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Official Candidate Clearance Verification</span>
+            <h3 class="text-lg font-black text-white mt-0.5">${studentDisplayName}</h3>
+            <div class="text-xs text-sky-400 font-mono mt-0.5">Reg No: ${student.regNo || student.id} &bull; Class: ${studentClass}</div>
+          </div>
+          <div>
+            ${isCleared ? `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-black shadow-lg">
+                <i class="fas fa-check-circle"></i> OFFICIALLY CLEARED FOR EXAMINATIONS
+              </span>
+            ` : `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/20 text-red-400 border border-red-500/40 text-xs font-black shadow-lg">
+                <i class="fas fa-ban"></i> FEE CLEARANCE PENDING
+              </span>
+            `}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-bold">Term Fee Expected</div>
+            <div class="text-base font-black text-white mt-0.5">₦${(bal.termFeeExpected || 0).toLocaleString()}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-bold">Past Arrears</div>
+            <div class="text-base font-black ${bal.arrearsBalance > 0 ? 'text-red-400' : 'text-slate-400'} mt-0.5">₦${(bal.arrearsBalance || 0).toLocaleString()}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-bold">Total Paid</div>
+            <div class="text-base font-black text-emerald-400 mt-0.5">₦${(bal.totalPaidAll || 0).toLocaleString()}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-bold">Outstanding Balance</div>
+            <div class="text-base font-black ${bal.totalOutstanding > 0 ? 'text-amber-400' : 'text-emerald-400'} mt-0.5">₦${(bal.totalOutstanding || 0).toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-800 pt-3">
+          <span>Parent / Guardian: <strong>${student.parentName || 'Parent / Guardian'}</strong> (${student.parentPhone || '--'})</span>
+          <span class="text-slate-500 italic">Bursary Hash: DPS-${student.id.substring(0,8).toUpperCase()}</span>
+        </div>
+      `;
+    }
+
+    // Public Admission Enquiry Handler
+    function submitPublicEnquiry() {
+      const name = document.getElementById('enqName').value.trim();
+      const phone = document.getElementById('enqPhone').value.trim();
+      const email = document.getElementById('enqEmail').value.trim();
+      const cls = document.getElementById('enqClass').value;
+      const note = document.getElementById('enqNote').value.trim();
+
+      alert(`Thank you ${name}!\nYour admission enquiry for ${cls} has been submitted to the Divine Light School Admissions Unit.\nOur Admissions Officer will reach out via WhatsApp (${phone}) shortly.`);
+      document.getElementById('publicEnquiryForm').reset();
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SOPHISTICATED 3D KINETIC PORTAL ENGINE (High-Performance Vanilla 3D)
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    (function() {
+            // ══════════════════════════════════════════════════════════════════════════
+      // 1. FULL-HERO 3D CELESTIAL STARDUST & CONSTELLATION BACKGROUND
+      // ══════════════════════════════════════════════════════════════════════════
+      (function initHero3DBackground() {
+        const bgCanvas = document.getElementById('hero-3d-bg-canvas');
+        if (!bgCanvas) return;
+        const ctx = bgCanvas.getContext('2d');
+        let width, height, dpr;
+        let animId = null;
+        let isHeroInView = true;
+
+        function resizeBg() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = bgCanvas.parentElement.offsetWidth;
+          height = bgCanvas.parentElement.offsetHeight;
+          bgCanvas.width = width * dpr;
+          bgCanvas.height = height * dpr;
+          ctx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resizeBg, { passive: true });
+        resizeBg();
+
+        // 3D Particles Field
+        const PARTICLE_COUNT = Math.min(width > 768 ? 85 : 45, 90);
+        const particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push({
+            x: (Math.random() - 0.5) * width * 1.4,
+            y: (Math.random() - 0.5) * height * 1.4,
+            z: Math.random() * 800 + 100,
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: (Math.random() - 0.5) * 0.4,
+            vz: (Math.random() - 0.5) * 0.5,
+            size: Math.random() * 2 + 1.2,
+            color: i % 4 === 0 ? '#38bdf8' : (i % 4 === 1 ? '#34d399' : (i % 4 === 2 ? '#fbbf24' : '#a78bfa'))
+          });
+        }
+
+        let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
+        window.addEventListener('mousemove', (e) => {
+          targetX = (e.clientX / window.innerWidth - 0.5) * 60;
+          targetY = (e.clientY / window.innerHeight - 0.5) * 60;
+        }, { passive: true });
+
+        if ('IntersectionObserver' in window) {
+          const heroSec = document.getElementById('hero');
+          const obs = new IntersectionObserver(entries => {
+            isHeroInView = entries[0].isIntersecting;
+            if (isHeroInView && !animId) renderBg();
+          }, { threshold: 0.05 });
+          if (heroSec) obs.observe(heroSec);
+        }
+
+        function renderBg() {
+          if (!isHeroInView) {
+            animId = null;
+            return;
+          }
+
+          ctx.clearRect(0, 0, width, height);
+          mouseX += (targetX - mouseX) * 0.05;
+          mouseY += (targetY - mouseY) * 0.05;
+
+          const cx = width * 0.5 + mouseX;
+          const cy = height * 0.5 + mouseY;
+          const fov = 450;
+
+          // Update & project particles
+          const projected = [];
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.z += p.vz;
+
+            if (p.x < -width * 0.8) p.x = width * 0.8;
+            if (p.x > width * 0.8) p.x = -width * 0.8;
+            if (p.y < -height * 0.8) p.y = height * 0.8;
+            if (p.y > height * 0.8) p.y = -height * 0.8;
+            if (p.z < 50) p.z = 850;
+            if (p.z > 850) p.z = 50;
+
+            const scale = fov / (fov + p.z);
+            const sx = cx + p.x * scale;
+            const sy = cy + p.y * scale;
+            projected.push({ sx, sy, scale, color: p.color, z: p.z, size: p.size });
+          }
+
+          // Draw subtle connective constellation threads
+          ctx.lineWidth = 0.8;
+          for (let i = 0; i < projected.length; i++) {
+            for (let j = i + 1; j < projected.length; j++) {
+              const a = projected[i], b = projected[j];
+              const dx = a.sx - b.sx;
+              const dy = a.sy - b.sy;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 110) {
+                const alpha = (1 - dist / 110) * 0.22 * Math.min(a.scale, b.scale);
+                ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+                ctx.beginPath();
+                ctx.moveTo(a.sx, a.sy);
+                ctx.lineTo(b.sx, b.sy);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Draw shimmering 3D stardust
+          for (let i = 0; i < projected.length; i++) {
+            const p = projected[i];
+            const alpha = Math.max(0.15, Math.min(0.85, (900 - p.z) / 800));
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = alpha;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, Math.max(1, p.size * p.scale), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1.0;
+
+          animId = requestAnimationFrame(renderBg);
+        }
+        renderBg();
+      })();
+
+      // ══════════════════════════════════════════════════════════════════════════
+      // 2. INTERACTIVE 3D CARD TILT ENGINE
+      // ══════════════════════════════════════════════════════════════════════════
+      const tiltCard = document.getElementById('hero-tilt-card');
+      if (tiltCard && window.matchMedia('(hover: hover)').matches) {
+        tiltCard.addEventListener('mousemove', (e) => {
+          const rect = tiltCard.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -7;
+          const rotateY = ((x - centerX) / centerX) * 7;
+          tiltCard.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+        });
+
+        tiltCard.addEventListener('mouseleave', () => {
+          tiltCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        });
+      }
+    })();
+  </script>
+
+</body>
+</html>

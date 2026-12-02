@@ -1,0 +1,19 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & Logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Firebase local cache & debug logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
