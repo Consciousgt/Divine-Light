@@ -128,9 +128,14 @@
       <!-- Card Body -->
       <div class="p-8">
         <!-- Notification Message Box -->
-        <div id="login-error-msg" class="hidden mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center space-x-2">
-          <i class="fas fa-exclamation-circle text-red-500 text-sm"></i>
-          <span id="error-text">Invalid login credentials.</span>
+        <div id="login-error-msg" class="hidden mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex flex-col space-y-2">
+          <div class="flex items-center space-x-2">
+            <i class="fas fa-exclamation-circle text-red-500 text-sm"></i>
+            <span id="error-text">Invalid login credentials.</span>
+          </div>
+          <button type="button" id="reset-cached-creds-btn" class="self-start text-[11px] font-semibold underline text-sky-700 hover:text-sky-900">
+            Using default password? Reset cached browser credentials
+          </button>
         </div>
 
         <form id="admin-login-form" class="space-y-5">
@@ -248,6 +253,29 @@
     }
 
     document.getElementById("toggle-pwd-btn")?.addEventListener("click", togglePasswordVisibility);
+
+    document.getElementById("reset-cached-creds-btn")?.addEventListener("click", function() {
+      try {
+        localStorage.removeItem("BURSARIQ_ADMIN_CREDS");
+        const db = JSON.parse(localStorage.getItem("richvine_bursar_db_v6") || "{}");
+        if (db && db.config && db.config.adminCredentials) {
+          delete db.config.adminCredentials;
+          localStorage.setItem("richvine_bursar_db_v6", JSON.stringify(db));
+        }
+        const cfg = JSON.parse(localStorage.getItem("DLS_SCHOOL_CONFIG") || "{}");
+        if (cfg && cfg.adminCredentials) {
+          delete cfg.adminCredentials;
+          localStorage.setItem("DLS_SCHOOL_CONFIG", JSON.stringify(cfg));
+        }
+      } catch (_) {}
+      const errorBox = document.getElementById("login-error-msg");
+      const errorText = document.getElementById("error-text");
+      if (errorBox && errorText) {
+        errorBox.classList.remove("bg-red-50", "border-red-200", "text-red-700");
+        errorBox.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-700");
+        errorText.textContent = "Cached credentials cleared. Try signing in with your default credentials now.";
+      }
+    });
 
     document.getElementById("admin-login-form").addEventListener("submit", function(e) {
       e.preventDefault();
