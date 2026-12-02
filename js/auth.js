@@ -114,6 +114,9 @@ class RichVineAuth {
       };
       sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData));
       sessionStorage.setItem("richvine_admin_username", user.name);
+      if (window.location.protocol === "file:") {
+        try { localStorage.setItem("richvine_admin_session_file", JSON.stringify(sessionData)); } catch (_) {}
+      }
       return { success: true, user: sessionData };
     }
     return { success: false, message: "Invalid administrator credentials. Please check your username and passcode." };
@@ -122,11 +125,15 @@ class RichVineAuth {
   static logout() {
     sessionStorage.removeItem(AUTH_KEY);
     sessionStorage.removeItem("richvine_admin_username");
+    try { localStorage.removeItem("richvine_admin_session_file"); } catch (_) {}
     window.location.href = "admin/index.html";
   }
 
   static getCurrentUser() {
-    const session = sessionStorage.getItem(AUTH_KEY);
+    let session = sessionStorage.getItem(AUTH_KEY);
+    if (!session && window.location.protocol === "file:") {
+      try { session = localStorage.getItem("richvine_admin_session_file"); } catch (_) {}
+    }
     if (session) {
       try {
         return JSON.parse(session);

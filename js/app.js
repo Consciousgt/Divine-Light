@@ -67,6 +67,16 @@ const RichVineApp = (() => {
       confirmEl.classList.add("hidden");
       confirmEl.style.setProperty("display", "none", "important");
     }
+    if (!sessionStorage.getItem("richvine_admin_session") && window.location.protocol === "file:") {
+      try {
+        const fileSess = localStorage.getItem("richvine_admin_session_file");
+        if (fileSess) {
+          const parsed = JSON.parse(fileSess);
+          sessionStorage.setItem("richvine_admin_session", fileSess);
+          if (parsed && parsed.name) sessionStorage.setItem("richvine_admin_username", parsed.name);
+        }
+      } catch (_) {}
+    }
     if (!sessionStorage.getItem("richvine_admin_session")) {
       window.location.href = "admin/index.html";
       return;
@@ -82,6 +92,7 @@ const RichVineApp = (() => {
     document.querySelectorAll(".btn-logout").forEach(btn => {
       btn.addEventListener("click", () => {
         sessionStorage.clear();
+        try { localStorage.removeItem("richvine_admin_session_file"); } catch (_) {}
         window.location.href = "admin/index.html";
       });
     });
