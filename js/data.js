@@ -743,64 +743,101 @@ class RichVineDB {
     return Math.round(total * 100) / 100;
   }
 
-  // ── Outstanding Balance Calculator for a Student ────────────────────────
+  // ── Compulsory Fee Rules (JAC MARY Group of School) ─────────────────────
+  // scope: "term"    -> must be paid every term (counts payments in current term & session)
+  //        "session" -> once per session (external exams, mock)
+  //        "once"    -> one-off for the learner (application form, uniform)
+  static getCompulsoryFeeCatalog() {
+    return {
+      tuition:          { id: "tuition",          label: "Tuition Fees",                  scope: "term",    aliases: ["school_fees", "daycare_fee"] },
+      application_form: { id: "application_form", label: "Application Form",              scope: "once",    aliases: ["application_form", "admission_form"] },
+      exam_fee:         { id: "exam_fee",         label: "Examination Fees",              scope: "term",    aliases: ["exam_fee", "entrance_exam_fee"] },
+      pta_fee:          { id: "pta_fee",          label: "P.T.A",                         scope: "term",    aliases: ["pta_fee"] },
+      uniform:          { id: "uniform",          label: "School Uniform",                scope: "once",    aliases: ["uniform"] },
+      lesson_fee:       { id: "lesson_fee",       label: "Lesson",                        scope: "term",    aliases: ["lesson_fee", "lessons_fee", "bece_lesson_fee"] },
+      medical_fee:      { id: "medical_fee",      label: "Medical",                       scope: "term",    aliases: ["medical_fee"] },
+      practical:        { id: "practical",        label: "Practical",                     scope: "term",    aliases: ["practical", "practical_fee"] },
+      flsc_exam:        { id: "flsc_exam",        label: "FLSC (Basic 5 External Exam)",  scope: "session", aliases: ["flsc_exam"], external: true },
+      bece_fee:         { id: "bece_fee",         label: "BECE (Junior WAEC)",            scope: "session", aliases: ["bece_fee", "bece_exam_fee"], external: true },
+      waec_fee:         { id: "waec_fee",         label: "WAEC Examination Fee",          scope: "session", aliases: ["waec_fee", "waec_exam_fee"], external: true },
+      mock_exams_fee:   { id: "mock_exams_fee",   label: "Mock Exam (2nd Term)",          scope: "session", aliases: ["mock_exams_fee"], external: true }
+    };
+  }
+
   static getCompulsoryFeeRules(learnerType = "Regular", studentClass = "", student = null, currentTerm = "") {
     const type = String(learnerType || "Regular").toLowerCase() === "new" ? "New" : "Regular";
     const cls = String(studentClass || student?.currentClass || "");
-    const term = String(currentTerm || (typeof this.getConfig === "function" ? this.getConfig()?.currentTerm : "") || "");
+    const term = String(currentTerm || (typeof this.getConfig === "function" ? this.getConfig()?.currentTerm : "") || "1st Term");
     const isScience = /science/i.test(cls) || /science/i.test(String(student?.department || ""));
     const isBasic5 = /\bprimary\s*5|\bpry\s*5|\bbasic\s*5/i.test(cls);
     const isJSS3 = /\bjss\s*3/i.test(cls);
     const isSS3 = /\bsss\s*3|\bss\s*3/i.test(cls);
-    const isSecondTerm = /2nd\s*term|second\s*term/i.test(term);
-    const labels = {
-      tuition: "Tuition Fees",
-      application_form: "Application Form",
-      exam_fee: "Examination Fees",
-      pta_fee: "P.T.A",
-      practical: "Practical",
-      uniform: "School Uniform",
-      lesson_fee: "Lesson",
-      medical_fee: "Medical",
-      flsc_exam: "FLSC (Basic 5 External Exam)",
-      bece_fee: "BECE (Junior WAEC)",
-      waec_fee: "WAEC Examination Fee",
-      mock_exams_fee: "Mock Exam (2nd Term)"
-    };
-    const requiredIds = type === "New"
+    const isFirstTerm = !/2nd|second|3rd|third/i.test(term);
+    const catalog = this.getCompulsoryFeeCatalog();
+
+    const termIds = type === "New"
       ? ["tuition", "application_form", "exam_fee", "pta_fee", "uniform", "lesson_fee", "medical_fee"]
       : ["tuition", "exam_fee", "pta_fee", "lesson_fee", "medical_fee"];
-    if (isScience) requiredIds.push("practical");
-    if (isBasic5) requiredIds.push("flsc_exam");
-    if (isJSS3) requiredIds.push("bece_fee");
-    if (isSS3) {
-      requiredIds.push("waec_fee");
-      if (isSecondTerm) requiredIds.push("mock_exams_fee");
-    }
+    if (isScience) termIds.push("practical");
+
+    // External exams: not compulsory in 1st Term, but MUST be paid by 2nd Term (and stay owed until paid)
+    const externalIds = [];
+    if (isBasic5) externalIds.push("flsc_exam");
+    if (isJSS3) externalIds.push("bece_fee");
+    if (isSS3) externalIds.push("waec_fee", "mock_exams_fee");
+
+    const requiredIds = isFirstTerm ? termIds.slice() : termIds.concat(externalIds);
+    const upcomingIds = isFirstTerm ? externalIds.slice() : [];
+    const toFee = (id) => ({
+      id,
+      label: catalog[id]?.label || id,
+      scope: catalog[id]?.scope || "term",
+      external: !!catalog[id]?.external,
+      dueBy: catalog[id]?.external ? "2nd Term" : term
+    });
+
     return {
       learnerType: type,
       isScience,
+      term,
       requiredIds,
-      requiredFees: requiredIds.map(id => ({ id, label: labels[id] || id }))
+      requiredFees: requiredIds.map(toFee),
+      upcomingIds,
+      upcomingFees: upcomingIds.map(toFee),
+      externalIds
     };
+  }
+
+  // Sum of amounts paid per fee category for a learner, respecting term/session scope
+  static _sumPaidForFee(payments, feeDef, cfg) {
+    if (!feeDef) return 0;
+    const curTerm = cfg?.currentTerm || "1st Term";
+    const curSession = cfg?.currentSession || "2026/2027";
+    const aliases = feeDef.aliases || [feeDef.id];
+    let total = 0;
+    payments.forEach(p => {
+      const sessionOk = !p.session || p.session === curSession;
+      const termOk = !p.term || p.term === curTerm;
+      if (feeDef.scope === "term" && !(sessionOk && termOk)) return;
+      if (feeDef.scope === "session" && !sessionOk) return;
+      const items = (Array.isArray(p.items) && p.items.length > 0)
+        ? p.items
+        : [{ category: p.category, amount: p.amount }];
+      items.forEach(it => {
+        if (aliases.includes(it.category)) total += Number(it.amount) || 0;
+      });
+    });
+    return Math.round(total * 100) / 100;
   }
 
   static getStudentCompulsoryFeeStatus(studentId) {
     const student = this.getStudentById(studentId);
     if (!student) return null;
-    const rules = this.getCompulsoryFeeRules(student.learnerType || "Regular", student.currentClass || "", student);
+    const cfg = this.getConfig() || {};
+    const rules = this.getCompulsoryFeeRules(student.learnerType || "Regular", student.currentClass || "", student, cfg.currentTerm);
+    const catalog = this.getCompulsoryFeeCatalog();
     const payments = this.getPayments({ studentId });
-    const paidCats = new Set();
-
-    payments.forEach(p => {
-      if (Array.isArray(p.items) && p.items.length > 0) {
-        p.items.forEach(it => {
-          if ((Number(it.amount) || 0) > 0 && it.category) paidCats.add(it.category);
-        });
-      } else if ((Number(p.amount) || 0) > 0 && p.category) {
-        paidCats.add(p.category);
-      }
-    });
+    const expectedMap = (student.compulsoryFees && typeof student.compulsoryFees === "object") ? student.compulsoryFees : {};
 
     const parse = (v) => {
       if (typeof v === "number") return isNaN(v) ? 0 : v;
@@ -808,7 +845,9 @@ class RichVineDB {
       const num = parseFloat(String(v).replace(/,/g, "").trim());
       return isNaN(num) ? 0 : num;
     };
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+    // Tuition (term fee + arrears) uses the arrears-first ledger
     const termFee = parse(student.termFee);
     let termPaid = 0, arrearsPaid = 0;
     payments.forEach(p => {
@@ -819,35 +858,58 @@ class RichVineDB {
     const openingArrears = (student.openingArrears !== undefined && student.openingArrears !== null)
       ? parse(student.openingArrears)
       : (parse(student.arrears) + arrearsPaid);
-    const tuitionCleared = (Math.max(0, openingArrears - arrearsPaid) <= 0) && (Math.max(0, termFee - termPaid) <= 0);
+    const tuitionBalance = r2(Math.max(0, openingArrears - arrearsPaid) + Math.max(0, termFee - termPaid));
 
-    const hasFeePaid = (id) => {
-      if (id === "tuition") return (tuitionCleared || paidCats.has("school_fees") || paidCats.has("daycare_fee")) && tuitionCleared;
-      if (id === "application_form") return paidCats.has("application_form") || paidCats.has("admission_form");
-      if (id === "exam_fee") return paidCats.has("exam_fee") || paidCats.has("entrance_exam_fee");
-      if (id === "pta_fee") return paidCats.has("pta_fee") || paidCats.has("misc_1");
-      if (id === "lesson_fee") return paidCats.has("lesson_fee") || paidCats.has("lessons_fee") || paidCats.has("bece_lesson_fee");
-      if (id === "practical") return paidCats.has("practical") || paidCats.has("practical_fee");
-      if (id === "flsc_exam") return paidCats.has("flsc_exam") || paidCats.has("pry_common_entrance");
-      if (id === "bece_fee") return paidCats.has("bece_fee") || paidCats.has("bece_exam_fee");
-      if (id === "waec_fee") return paidCats.has("waec_fee") || paidCats.has("waec_exam_fee");
-      return paidCats.has(id);
+    const describe = (rf) => {
+      if (rf.id === "tuition") {
+        const expected = r2(termFee + openingArrears);
+        return { ...rf, expected, paid: r2(expected - tuitionBalance), balance: tuitionBalance, isPaid: tuitionBalance <= 0 };
+      }
+      const expected = r2(parse(expectedMap[rf.id]));
+      const paid = this._sumPaidForFee(payments, catalog[rf.id], cfg);
+      const balance = expected > 0 ? r2(Math.max(0, expected - paid)) : (paid > 0 ? 0 : 0);
+      const isPaid = expected > 0 ? paid >= expected - 0.009 : paid > 0;
+      return { ...rf, expected, paid, balance, isPaid };
     };
 
-    const unpaidFees = [];
-    const paidFeeIds = [];
-    rules.requiredFees.forEach(rf => {
-      if (hasFeePaid(rf.id)) paidFeeIds.push(rf.id);
-      else unpaidFees.push(rf);
-    });
+    const feeDetails = rules.requiredFees.map(describe);
+    const upcomingDetails = rules.upcomingFees.map(describe);
+    const unpaidFees = feeDetails.filter(f => !f.isPaid);
+    const paidFeeIds = feeDetails.filter(f => f.isPaid).map(f => f.id);
+    const nonTuition = feeDetails.filter(f => f.id !== "tuition");
 
     return {
       learnerType: rules.learnerType,
+      term: rules.term,
       requiredFees: rules.requiredFees,
+      feeDetails,
+      upcomingFees: upcomingDetails,
       paidFeeIds,
       unpaidFees,
+      compulsoryExpected: r2(nonTuition.reduce((s, f) => s + f.expected, 0)),
+      compulsoryPaid: r2(nonTuition.reduce((s, f) => s + Math.min(f.paid, f.expected || f.paid), 0)),
+      compulsoryBalance: r2(nonTuition.reduce((s, f) => s + f.balance, 0)),
       allCompulsoryPaid: unpaidFees.length === 0
     };
+  }
+
+  // Remember the last compulsory fee amounts used per class (prefills enrollment form)
+  static getCompulsoryFeeDefaults(className = "") {
+    const cfg = this.getConfig() || {};
+    const all = cfg.compulsoryFeeDefaults || {};
+    return Object.assign({}, all.__all || {}, className ? (all[className] || {}) : {});
+  }
+
+  static saveCompulsoryFeeDefaults(className, feeMap) {
+    if (!className || !feeMap) return;
+    const db = this.get();
+    db.config = db.config || {};
+    const all = Object.assign({}, db.config.compulsoryFeeDefaults || {});
+    const clean = {};
+    Object.entries(feeMap).forEach(([k, v]) => { const n = Number(v) || 0; if (n > 0) clean[k] = n; });
+    all[className] = Object.assign({}, all[className] || {}, clean);
+    db.config.compulsoryFeeDefaults = all;
+    this.save(db);
   }
 
   static getStudentBalance(studentId) {
@@ -887,9 +949,16 @@ class RichVineDB {
     const compStatus = this.getStudentCompulsoryFeeStatus(student.id) || {
       learnerType: student.learnerType === "New" ? "New" : "Regular",
       unpaidFees: [],
+      feeDetails: [],
+      upcomingFees: [],
+      compulsoryExpected: 0,
+      compulsoryPaid: 0,
+      compulsoryBalance: 0,
       allCompulsoryPaid: true
     };
     const isCleared = (totalOutstanding <= 0) && compStatus.allCompulsoryPaid;
+    const compulsoryBalance = Number(compStatus.compulsoryBalance) || 0;
+    const compulsoryExpected = Number(compStatus.compulsoryExpected) || 0;
 
     return {
       studentId: student.id,
@@ -905,6 +974,13 @@ class RichVineDB {
       totalOutstanding: totalOutstanding,
       totalPaidAll: totalPaidAll,
       unpaidCompulsoryFees: compStatus.unpaidFees,
+      compulsoryFeeDetails: compStatus.feeDetails || [],
+      upcomingCompulsoryFees: compStatus.upcomingFees || [],
+      compulsoryExpected: compulsoryExpected,
+      compulsoryBalance: compulsoryBalance,
+      // Total amount that clears the learner for exams this term (tuition + arrears + compulsory bills)
+      clearanceTotal: Math.round((termFee + openingArrears + compulsoryExpected) * 100) / 100,
+      clearanceOutstanding: Math.round((totalOutstanding + compulsoryBalance) * 100) / 100,
       allCompulsoryPaid: compStatus.allCompulsoryPaid,
       isCleared: isCleared
     };
@@ -1195,6 +1271,16 @@ class RichVineDB {
     student.enrolledTerm = student.enrolledTerm || db.config?.currentTerm || "1st Term";
     student.enrolledSession = student.enrolledSession || db.config?.currentSession || "2026/2027";
     student.status = student.status || "Active";
+    if (student.compulsoryFees && typeof student.compulsoryFees === "object") {
+      const cleanFees = {};
+      Object.entries(student.compulsoryFees).forEach(([k, v]) => {
+        const n = Math.round((Number(v) || 0) * 100) / 100;
+        if (n > 0) cleanFees[k] = n;
+      });
+      student.compulsoryFees = cleanFees;
+    } else {
+      student.compulsoryFees = {};
+    }
     const initialPaid = Number(student.initialPaid) || 0;
     const initialPaymentDate = student.initialPaymentDate || student.enrolledDate || new Date().toISOString().split("T")[0];
     delete student.initialPaid; // Do not store transient enrollment field on student doc
@@ -1214,6 +1300,9 @@ class RichVineDB {
     );
     db.auditLogs.unshift(log);
     this.save(db);
+    if (Object.keys(student.compulsoryFees).length > 0) {
+      this.saveCompulsoryFeeDefaults(student.currentClass, student.compulsoryFees);
+    }
 
     if (window.RichVineFirebase) {
       window.RichVineFirebase.saveStudent(student);
@@ -1259,12 +1348,28 @@ class RichVineDB {
     if (fields.hasOwnProperty("termFee")) {
       db.students[idx].termFee = Number(fields.termFee) || 0;
     }
+    if (fields.hasOwnProperty("compulsoryFees")) {
+      const cleanFees = {};
+      if (fields.compulsoryFees && typeof fields.compulsoryFees === "object") {
+        Object.entries(fields.compulsoryFees).forEach(([k, v]) => {
+          const n = Math.round((Number(v) || 0) * 100) / 100;
+          if (n > 0) cleanFees[k] = n;
+        });
+      }
+      db.students[idx].compulsoryFees = cleanFees;
+    }
     this.recalculateAllStudentBalances(db);
     const log = this._buildLog("STUDENT_UPDATED",
       `Updated record for ${db.students[idx].firstName} ${db.students[idx].lastName}`
     );
     db.auditLogs.unshift(log);
     this.save(db);
+    if (fields.hasOwnProperty("compulsoryFees") && Object.keys(db.students[idx].compulsoryFees || {}).length > 0) {
+      this.saveCompulsoryFeeDefaults(db.students[idx].currentClass, db.students[idx].compulsoryFees);
+    }
+    if (Object.keys(student.compulsoryFees).length > 0) {
+      this.saveCompulsoryFeeDefaults(student.currentClass, student.compulsoryFees);
+    }
     if (window.RichVineFirebase) {
       window.RichVineFirebase.saveStudent(db.students[idx]);
       window.RichVineFirebase.saveLog(log);
@@ -1530,63 +1635,69 @@ class RichVineDB {
     const idx = db.payments.findIndex(p => p.id === id);
     if (idx === -1) return null;
     const prev = db.payments[idx];
+    const before = { amount: Number(prev.amount) || 0, categoryName: prev.categoryName };
 
-    // Allow editing: amount, category, categoryName, paymentMethod, date, reference, details, term, description, items
-    const allowed = ['amount', 'categoryName', 'category', 'paymentMethod', 'date', 'reference', 'details', 'term', 'description', 'items'];
-    allowed.forEach(key => {
+    // Editable scalar fields
+    ['paymentMethod', 'date', 'reference', 'term', 'session', 'description'].forEach(key => {
       if (fields.hasOwnProperty(key)) prev[key] = fields[key];
     });
-    // Ensure amount is always a Number (prevents string concat in revenue sums)
-    if (fields.hasOwnProperty('amount')) prev.amount = Number(fields.amount);
+    if (fields.details) prev.details = Object.assign({}, prev.details || {}, fields.details);
 
-    // Recalculate breakdown & arrears deduction
-    const studentIdx = db.students.findIndex(s => s.id === prev.studentId);
-    const isTuition = this.isTuitionCategory(prev.category, prev.categoryName);
-    if (studentIdx !== -1) {
-      // First restore previously deducted arrears
-      const oldArrears = Number(db.students[studentIdx].arrears) || 0;
-      const restoredArrears = Math.round((oldArrears + Number(prev.arrearsDeducted || 0)) * 100) / 100;
-      db.students[studentIdx].arrears = restoredArrears;
-
-      let tuitionAmount = 0;
-      if (Array.isArray(prev.items) && prev.items.length) {
-        tuitionAmount = prev.items.filter(it => this.isTuitionCategory(it.category, it.categoryName))
-          .reduce((sum, it) => sum + Number(it.amount), 0);
-      } else if (isTuition) {
-        tuitionAmount = Number(prev.amount) || 0;
-      }
-
-      let newArrearsDeducted = 0;
-      let newTermFeePaid = 0;
-      if (tuitionAmount > 0) {
-        newArrearsDeducted = Math.min(restoredArrears, tuitionAmount);
-        newTermFeePaid = Math.round((tuitionAmount - newArrearsDeducted) * 100) / 100;
-        db.students[studentIdx].arrears = Math.round((restoredArrears - newArrearsDeducted) * 100) / 100;
-      }
-      prev.arrearsDeducted = Math.round(newArrearsDeducted * 100) / 100;
-      prev.termFeePaid = Math.round(newTermFeePaid * 100) / 100;
-      prev.otherFeesPaid = Math.max(0, Math.round(((Number(prev.amount) || 0) - newArrearsDeducted - newTermFeePaid) * 100) / 100);
-
-      if (window.RichVineFirebase) window.RichVineFirebase.saveStudent(db.students[studentIdx]);
+    // ── Rebuild line items so every report/ledger sees the corrected values ──
+    let items;
+    if (Array.isArray(fields.items) && fields.items.length > 0) {
+      items = fields.items;
     } else {
-      const b = this.getPaymentBreakdown(prev);
-      prev.arrearsDeducted = b.arrearsRecovered;
-      prev.termFeePaid = b.termFeePaid;
-      prev.otherFeesPaid = b.otherFeesPaid;
+      const oldItems = Array.isArray(prev.items) ? prev.items : [];
+      const base = oldItems.length === 1 ? oldItems[0] : {};
+      items = [{
+        category: fields.category || prev.category,
+        categoryName: fields.categoryName || prev.categoryName,
+        description: fields.hasOwnProperty('description') ? fields.description : (base.description || prev.description || ""),
+        amount: fields.hasOwnProperty('amount') ? fields.amount : prev.amount,
+        details: fields.details || base.details || prev.details || {}
+      }];
+    }
+    prev.items = items
+      .map(it => ({
+        category: it.category || "misc_1",
+        categoryName: it.categoryName || "Miscellaneous",
+        description: (it.description || "").trim(),
+        amount: Math.round((Number(it.amount) || 0) * 100) / 100,
+        details: it.details || {}
+      }))
+      .filter(it => it.amount > 0);
+    if (prev.items.length === 0) return null;
+
+    prev.itemCount = prev.items.length;
+    prev.amount = Math.round(prev.items.reduce((s, it) => s + it.amount, 0) * 100) / 100;
+    if (prev.items.length === 1) {
+      prev.category = prev.items[0].category;
+      prev.categoryName = prev.items[0].categoryName;
+      prev.description = prev.items[0].description || prev.description || prev.items[0].categoryName;
+    } else {
+      prev.category = "multi";
+      prev.categoryName = [...new Set(prev.items.map(it => it.categoryName))].join(", ");
+      prev.description = prev.items.map(it =>
+        `${it.categoryName}${it.description ? ' (' + it.description + ')' : ''}: ₦${Number(it.amount).toLocaleString(undefined, {minimumFractionDigits:2})}`
+      ).join("; ");
     }
 
     prev.updatedAt = new Date().toISOString();
     db.payments[idx] = prev;
+
+    // Replay the learner's full ledger (arrears-first) so every later payment is re-allocated correctly
     this.recalculateAllStudentBalances(db);
     const updatedStudent = (db.students || []).find(s => s.id === prev.studentId);
+    const affectedPayments = (db.payments || []).filter(p => p.studentId === prev.studentId);
 
     const log = this._buildLog('PAYMENT_UPDATED',
-      `Corrected payment ${prev.receiptNo} for ${prev.studentName}: ₦${Number(prev.amount).toLocaleString(undefined,{minimumFractionDigits:2})} (${prev.categoryName})`
+      `Corrected payment ${prev.receiptNo} for ${prev.studentName}: ₦${before.amount.toLocaleString(undefined,{minimumFractionDigits:2})} (${before.categoryName}) → ₦${Number(prev.amount).toLocaleString(undefined,{minimumFractionDigits:2})} (${prev.categoryName})`
     );
     db.auditLogs.unshift(log);
     this.save(db);
     if (window.RichVineFirebase) {
-      window.RichVineFirebase.savePayment(prev);
+      affectedPayments.forEach(p => { try { window.RichVineFirebase.savePayment(p); } catch (_) {} });
       if (updatedStudent) window.RichVineFirebase.saveStudent(updatedStudent);
       window.RichVineFirebase.saveLog(log);
     }

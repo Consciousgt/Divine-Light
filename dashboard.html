@@ -4216,11 +4216,11 @@
           </div>
           <div class="form-group">
             <label class="form-label">Class / Section *</label>
-            <select id="edit-s-class" class="form-control" required></select>
+            <select id="edit-s-class" class="form-control" required onchange="RichVineApp.renderEditStudentCompulsoryFees()"></select>
           </div>
           <div class="form-group">
             <label class="form-label" style="color:var(--sky-dark);font-weight:700">Learner Type *</label>
-            <select id="edit-s-learner-type" class="form-control" required>
+            <select id="edit-s-learner-type" class="form-control" required onchange="RichVineApp.renderEditStudentCompulsoryFees()">
               <option value="Regular">Regular Student</option>
               <option value="New">New Learner</option>
             </select>
@@ -4228,7 +4228,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" style="color:var(--sky-dark);font-weight:700">Term School Fee (₦)</label>
-            <input id="edit-s-term-fee" class="form-control" type="text" inputmode="decimal" placeholder="e.g. 150,000.00">
+            <input id="edit-s-term-fee" class="form-control" type="text" inputmode="decimal" placeholder="e.g. 150,000.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
             <span style="font-size:11px;color:var(--gray-600)">Update if fee was entered incorrectly</span>
           </div>
           <div class="form-group">
@@ -4238,8 +4238,23 @@
           </div>
           <div class="form-group">
             <label class="form-label" style="color:#b45309;font-weight:700">Opening Arrears (₦)</label>
-            <input id="edit-s-arrears" class="form-control" type="text" inputmode="decimal" placeholder="0.00">
+            <input id="edit-s-arrears" class="form-control" type="text" inputmode="decimal" placeholder="0.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
             <span style="font-size:11px;color:#856404">Correct if arrears was logged incorrectly</span>
+          </div>
+          <div class="form-group full" id="edit-s-compulsory-fees-box" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+              <strong style="font-size:12.5px;color:#0f172a"><i class="fas fa-list-check" style="color:var(--sky)"></i> Compulsory Fees for Exam Clearance (₦)</strong>
+              <span id="edit-s-comp-meta" style="font-size:11px;color:#475569"></span>
+            </div>
+            <div id="edit-s-compulsory-fees-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
+            <div id="edit-s-upcoming-exams-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1">
+              <div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px"><i class="fas fa-calendar-alt"></i> External Exams (Optional in 1st Term — Compulsory by 2nd Term)</div>
+              <div id="edit-s-upcoming-exams-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
+            </div>
+            <div style="margin-top:10px;padding:8px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px">
+              <span style="color:#0369a1;font-weight:600">Total Exam Clearance Payment (Tuition + Arrears + Compulsory Fees):</span>
+              <strong id="edit-s-clearance-total" style="color:#0c4a6e;font-size:14px">₦0.00</strong>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label">Parent / Guardian Name</label>
@@ -4300,7 +4315,7 @@
             <label class="form-label">Payment Date *</label>
             <input id="edit-pay-date" class="form-control" type="date" required>
           </div>
-          <div class="form-group full">
+          <div class="form-group full" id="edit-pay-single-cat-row">
             <label class="form-label">Fee Category *</label>
             <select id="edit-pay-category" class="form-control" required></select>
           </div>
@@ -4322,6 +4337,15 @@
               <option value="December">December</option>
             </select>
           </div>
+          <div class="form-group full" id="edit-pay-items-section" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="font-size:12.5px;color:#3730a3"><i class="fas fa-receipt"></i> Receipt Line Items</strong>
+              <button type="button" class="btn-sm" style="background:#7c3aed;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11.5px;cursor:pointer" onclick="RichVineApp.addEditPaymentItemRow()">
+                <i class="fas fa-plus"></i> Add Fee Item
+              </button>
+            </div>
+            <div id="edit-pay-items-container" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
           <div class="form-group">
             <label class="form-label">Payment Method</label>
             <select id="edit-pay-method" class="form-control">
@@ -4340,7 +4364,7 @@
               <option value="3rd Term">3rd Term</option>
             </select>
           </div>
-          <div class="form-group full">
+          <div class="form-group full" id="edit-pay-single-desc-row">
             <label class="form-label">Payment Description / Purpose</label>
             <input id="edit-pay-description" class="form-control" type="text" placeholder="e.g. 2 sets uniform, Friday &amp; Sport wear, etc.">
           </div>
@@ -4487,27 +4511,45 @@
           </div>
           <div class="form-group">
             <label class="form-label">Class / Section *</label>
-            <select id="enroll-class" class="form-control" required><option value="">— Select Class —</option></select>
+            <select id="enroll-class" class="form-control" required onchange="RichVineApp.renderEnrollCompulsoryFees()"><option value="">— Select Class —</option></select>
           </div>
           <div class="form-group">
             <label class="form-label" style="color:var(--sky-dark);font-weight:700">Learner Type *</label>
-            <select id="enroll-learner-type" class="form-control" required onchange="RichVineApp.updateEnrollCompulsoryHint()">
-              <option value="New" selected>New Learner</option>
+            <select id="enroll-learner-type" class="form-control" required onchange="RichVineApp.renderEnrollCompulsoryFees()">
+              <option value="" selected>— Select Learner Type —</option>
+              <option value="New">New Learner</option>
               <option value="Regular">Regular Student</option>
             </select>
-            <span id="enroll-compulsory-hint" style="font-size:11px;color:#0369a1;font-weight:600">Compulsory: Tuition Fees, Application Form, Examination Fees, P.T.A, School Uniform, Lesson, Medical (+ Practical for Science; FLSC/BECE/WAEC for exam classes)</span>
+            <span id="enroll-compulsory-hint" style="font-size:11px;color:#0369a1;font-weight:600">Select Class and Learner Type to load applicable compulsory fees.</span>
           </div>
           
           <!-- Key Fee Inputs -->
           <div class="form-group">
             <label class="form-label" style="color:var(--sky-dark);font-weight:700">Term School Fee (₦) *</label>
-            <input id="enroll-term-fee" class="form-control" type="text" inputmode="decimal" required placeholder="e.g. 150,000.00" style="border-color:var(--sky)">
+            <input id="enroll-term-fee" class="form-control" type="text" inputmode="decimal" required placeholder="e.g. 150,000.00" style="border-color:var(--sky)" oninput="RichVineApp.updateEnrollClearanceTotal()">
             <span style="font-size:11px;color:var(--gray-600)">Expected school fee / tuition for the current term (accepts kobo &amp; commas)</span>
           </div>
           <div class="form-group">
             <label class="form-label" style="color:#b45309;font-weight:700">Opening Arrears (₦)</label>
-            <input id="enroll-arrears" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00">
+            <input id="enroll-arrears" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00" oninput="RichVineApp.updateEnrollClearanceTotal()">
             <span style="font-size:11px;color:#856404">Past unpaid debt to be cleared first before term fee</span>
+          </div>
+
+          <div class="form-group full" id="enroll-compulsory-fees-box" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+              <strong style="font-size:12.5px;color:#0f172a"><i class="fas fa-list-check" style="color:var(--sky)"></i> Compulsory Fees Breakdown (₦)</strong>
+              <span id="enroll-comp-meta" style="font-size:11px;color:#475569"></span>
+            </div>
+            <div id="enroll-compulsory-fees-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
+            <div id="enroll-upcoming-exams-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1">
+              <div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px"><i class="fas fa-calendar-alt"></i> External Exams (Optional in 1st Term — Compulsory by 2nd Term)</div>
+              <div id="enroll-upcoming-exams-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
+            </div>
+            <div id="enroll-clearance-summary" style="margin-top:10px;padding:10px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px">
+              <div><span style="color:#0369a1;display:block;font-size:11px">Tuition + Arrears</span><strong id="enroll-sum-tuition" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px">Compulsory Fees (This Term)</span><strong id="enroll-sum-compulsory" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px;font-weight:700">Total Exam Clearance Payment</span><strong id="enroll-sum-clearance-total" style="color:#0369a1;font-size:14.5px">₦0.00</strong></div>
+            </div>
           </div>
 
           <!-- Amount Paid So Far & Fully Paid Checkbox -->

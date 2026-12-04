@@ -129,6 +129,7 @@ service cloud.firestore {
         (!('learnerType' in data) || data.learnerType in ['New', 'Regular']) &&
         validOptionalString('enrolledTerm', 0, 30) &&
         validOptionalString('enrolledSession', 0, 30) &&
+        (!('compulsoryFees' in data) || data.compulsoryFees is map) &&
         validOptionalString('clearanceStatus', 0, 50) &&
         validOptionalString('clearanceDate', 0, 50) &&
         validOptionalString('examPassId', 0, 50) &&

@@ -4755,6 +4755,7 @@ const RichVineReports = (() => {
   }
 
   return {
+    printHtmlDocument,
     printReceipt,
     downloadPaymentsCSV,
     downloadExpensesCSV,

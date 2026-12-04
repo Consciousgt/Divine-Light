@@ -243,6 +243,25 @@ const RichVineApp = (() => {
     switchTab(currentTab);
   }
 
+  function refreshAllFinancialViews(affectedStudentId = null) {
+    loadDashboard();
+    loadPaymentsTab();
+    loadLearnersTab();
+    loadOverviewTab();
+    loadClassHub();
+    loadClearanceTab();
+    loadReportsTab();
+
+    const classModal = document.getElementById("modal-class-detail");
+    if (classModal && !classModal.classList.contains("hidden") && currentDetailClass) {
+      openClassDetail(currentDetailClass);
+    }
+    const profileModal = document.getElementById("modal-student-profile");
+    if (affectedStudentId && profileModal && !profileModal.classList.contains("hidden")) {
+      openStudentProfile(affectedStudentId);
+    }
+  }
+
   // ── DASHBOARD ─────────────────────────────────────────────────────────────
   function loadDashboard() {
     const students   = RichVineDB.getStudents();
@@ -493,10 +512,10 @@ const RichVineApp = (() => {
           ₦${formatAmount(bal.totalOutstanding, true)}
         </td>
         <td>
-          <button class="btn-icon" onclick="RichVineApp.openStudentProfile('${s.id}');closeModal('modal-class-detail')">
+          <button class="btn-icon" onclick="RichVineApp.closeModal('modal-class-detail');RichVineApp.openStudentProfile('${s.id}')">
             <i class="fas fa-user"></i>
           </button>
-          <button class="btn-icon" onclick="RichVineApp.openRecordPayment('${s.id}');closeModal('modal-class-detail')">
+          <button class="btn-icon" onclick="RichVineApp.closeModal('modal-class-detail');RichVineApp.openRecordPayment('${s.id}')">
             <i class="fas fa-plus-circle"></i>
           </button>
         </td>
@@ -627,10 +646,13 @@ const RichVineApp = (() => {
         </td>
         <td><span class="class-badge" style="background:#e0f2fe;color:#0369a1;font-weight:700">${s.currentClass}</span></td>
         <td><span style="font-size:12px;color:#64748b">${secName}</span></td>
-        <td style="font-weight:600">₦${formatAmount(s.termFee || 0, true)}</td>
-        <td style="font-weight:700;color:#059669">₦${formatAmount(bal.termFeePaid || 0, true)}</td>
+        <td style="font-weight:600">
+          ₦${formatAmount(bal.clearanceTotal || s.termFee || 0, true)}
+          ${bal.compulsoryExpected > 0 ? `<div style="font-size:10px;color:#64748b">Tuition ₦${formatAmount(s.termFee || 0)} + Comp ₦${formatAmount(bal.compulsoryExpected)}</div>` : ''}
+        </td>
+        <td style="font-weight:700;color:#059669">₦${formatAmount((bal.termFeePaid || 0) + (bal.compulsoryFeeDetails || []).filter(f => f.id !== 'tuition').reduce((sum, f) => sum + (f.paid || 0), 0), true)}</td>
         <td style="font-weight:700;color:${isCleared ? 'green' : '#b91c1c'}">
-          ${isCleared ? '✓ ₦0.00' : '₦' + formatAmount(bal.totalOutstanding, true)}
+          ${isCleared ? '✓ ₦0.00' : '₦' + formatAmount(bal.clearanceOutstanding !== undefined ? bal.clearanceOutstanding : bal.totalOutstanding, true)}
         </td>
         <td>
           ${isCleared
@@ -639,9 +661,9 @@ const RichVineApp = (() => {
                </span>`
             : `<div style="display:flex;flex-direction:column;gap:3px">
                  <span class="badge" style="background:#fee2e2;color:#b91c1c;font-weight:700;padding:4px 8px;border-radius:12px;font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                   <i class="fas fa-exclamation-triangle"></i> ${bal.totalOutstanding > 0 ? '₦' + formatAmount(bal.totalOutstanding, true) + ' Pending' : 'Compulsory Fees Pending'}
+                   <i class="fas fa-exclamation-triangle"></i> ${(bal.clearanceOutstanding || bal.totalOutstanding) > 0 ? '₦' + formatAmount(bal.clearanceOutstanding !== undefined ? bal.clearanceOutstanding : bal.totalOutstanding, true) + ' Pending' : 'Compulsory Fees Pending'}
                  </span>
-                 ${(bal.unpaidCompulsoryFees && bal.unpaidCompulsoryFees.length > 0) ? `<span style="font-size:10px;color:#b91c1c;font-weight:600">Unpaid: ${bal.unpaidCompulsoryFees.map(f => f.label).join(', ')}</span>` : ''}
+                 ${(bal.unpaidCompulsoryFees && bal.unpaidCompulsoryFees.length > 0) ? `<span style="font-size:10px;color:#b91c1c;font-weight:600">Unpaid: ${bal.unpaidCompulsoryFees.map(f => f.balance > 0 ? `${f.label} (₦${formatAmount(f.balance)})` : f.label).join(', ')}</span>` : ''}
                </div>`
           }
         </td>
@@ -1994,13 +2016,58 @@ const RichVineApp = (() => {
     const imgEl = document.getElementById("profile-avatar");
     if (imgEl) imgEl.src = student.avatar || "https://via.placeholder.com/80";
 
-    // Populate Class Fee Schedule for SSS 3 / JSS 3 in Profile Modal
+    // Populate Compulsory Clearance Checklist + Class Fee Schedule in Profile Modal
     const profileScheduleEl = document.getElementById("profile-class-fee-schedule");
     if (profileScheduleEl) {
-      const isSS3 = /sss\s*3|ss\s*3/i.test(student.currentClass);
-      const isJSS3 = /jss\s*3/i.test(student.currentClass);
-      const isPry5or6 = /primary\s*[56]|pry\s*[56]/i.test(student.currentClass);
-      const specialCats = RichVineDB.getFeeCategories(student.currentClass).filter(c => c.forClass);
+      let compChecklistHtml = "";
+      const compDetails = bal.compulsoryFeeDetails || [];
+      const upcomingFees = bal.upcomingCompulsoryFees || [];
+      if (compDetails.length > 0 || upcomingFees.length > 0) {
+        const rowsHtml = compDetails.map(f => {
+          const catTarget = f.id === "tuition" ? "school_fees" : f.id;
+          const statusTxt = f.isPaid
+            ? `<span style="font-weight:700;color:#047857">✓ Cleared${f.paid > 0 ? ' (₦' + formatAmount(f.paid, true) + ')' : ''}</span>`
+            : `<span style="font-weight:700;color:#b91c1c">${f.expected > 0 ? 'Bal: ₦' + formatAmount(f.balance, true) : 'Pending'}</span>`;
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:${f.isPaid ? '#ecfdf5' : '#fff'};border:1px solid ${f.isPaid ? '#a7f3d0' : '#fecaca'};border-radius:8px;font-size:12px;margin-bottom:5px">
+              <div>
+                <span style="font-weight:600;color:#0f172a">${f.label}</span>
+                ${f.expected > 0 ? `<span style="color:#64748b;font-size:11px"> (Expected: ₦${formatAmount(f.expected, true)})</span>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                ${statusTxt}
+                ${f.isPaid ? '' : `<button type="button" class="btn-sm" style="padding:2px 8px;font-size:10.5px;background:#0284c7;color:#fff;border:none;border-radius:5px;cursor:pointer" onclick="RichVineApp.closeModal('modal-student-profile'); RichVineApp.openRecordPayment('${student.id}'); setTimeout(() => RichVineApp.quickSelectPaymentCategory('${catTarget}'), 100);">Pay</button>`}
+              </div>
+            </div>`;
+        }).join("");
+        const upcomingHtml = upcomingFees.map(f => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;margin-bottom:5px">
+            <div>
+              <span style="font-weight:600;color:#92400e">${f.label}</span>
+              <span style="color:#b45309;font-size:11px"> (Due by 2nd Term${f.expected > 0 ? ' · ₦' + formatAmount(f.expected, true) : ''})</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-weight:700;color:${f.isPaid ? '#047857' : '#b45309'}">${f.isPaid ? '✓ Paid (₦' + formatAmount(f.paid, true) + ')' : 'Optional in 1st Term'}</span>
+              ${f.isPaid ? '' : `<button type="button" class="btn-sm" style="padding:2px 8px;font-size:10.5px;background:#d97706;color:#fff;border:none;border-radius:5px;cursor:pointer" onclick="RichVineApp.closeModal('modal-student-profile'); RichVineApp.openRecordPayment('${student.id}'); setTimeout(() => RichVineApp.quickSelectPaymentCategory('${f.id}'), 100);">Pay</button>`}
+            </div>
+          </div>`).join("");
+
+        compChecklistHtml = `
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+              <h4 style="font-size:13px;font-weight:700;color:#0f172a;margin:0">
+                <i class="fas fa-clipboard-check" style="color:var(--sky)"></i> Exam Clearance Checklist (${student.learnerType === 'New' ? 'New Learner' : 'Regular'})
+              </h4>
+              <span style="font-size:11.5px;font-weight:700;color:${bal.isCleared ? '#047857' : '#b91c1c'}">Total Clearance: ₦${formatAmount(bal.clearanceTotal || student.termFee || 0, true)}</span>
+            </div>
+            ${rowsHtml}${upcomingHtml}
+          </div>`;
+      }
+
+      const isSS3 = /\bsss\s*3|\bss\s*3/i.test(student.currentClass);
+      const isJSS3 = /\bjss\s*3/i.test(student.currentClass);
+      const isPry5or6 = /\bprimary\s*[56]|\bpry\s*[56]|\bbasic\s*[56]/i.test(student.currentClass);
+      const specialCats = RichVineDB.getFeeCategories(student.currentClass).filter(c => c.forClass && c.forClass !== "Primary");
 
       if (isSS3 || isJSS3 || isPry5or6) {
         let scheduleItems = specialCats.map(cat => {
@@ -2045,11 +2112,11 @@ const RichVineApp = (() => {
             </div>`;
         }).join("");
 
-        profileScheduleEl.innerHTML = `
+        profileScheduleEl.innerHTML = compChecklistHtml + `
           <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
               <h4 style="font-size:13px;font-weight:700;color:#0369a1;margin:0">
-                <i class="fas fa-tasks mr-1"></i> ${isSS3 ? 'SSS 3 Examination &amp; Logistics Fees Checklist' : 'JSS 3 BECE Examination Fees Checklist'}
+                <i class="fas fa-tasks mr-1"></i> ${isSS3 ? 'SSS 3 Examination &amp; Logistics Fees Checklist' : (isJSS3 ? 'JSS 3 BECE Examination Fees Checklist' : 'Basic 5 / Primary 5-6 Exam Checklist')}
               </h4>
               <span style="font-size:11px;color:#64748b">Direct Payment Action</span>
             </div>
@@ -2092,7 +2159,7 @@ const RichVineApp = (() => {
             </div>`;
         }).join("");
 
-        profileScheduleEl.innerHTML = `
+        profileScheduleEl.innerHTML = compChecklistHtml + `
           <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 14px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
               <h4 style="font-size:13px;font-weight:700;color:#0369a1;margin:0">
@@ -2103,7 +2170,7 @@ const RichVineApp = (() => {
             ${scheduleItems}
           </div>`;
       } else {
-        profileScheduleEl.innerHTML = "";
+        profileScheduleEl.innerHTML = compChecklistHtml;
       }
     }
 
@@ -2147,7 +2214,7 @@ const RichVineApp = (() => {
     }
     const passBtn = document.getElementById("profile-btn-pass");
     if (passBtn) {
-      if (bal.totalOutstanding === 0) {
+      if (bal.isCleared) {
         passBtn.style.display = "inline-flex";
         passBtn.onclick = () => {
           RichVineReports.printExamClearancePasses([student], { groupByClass: false });
@@ -2161,6 +2228,86 @@ const RichVineApp = (() => {
   }
 
   // ── ENROLL NEW STUDENT MODAL ──────────────────────────────────────────────
+  function _renderCompulsoryFeeInputs(opts) {
+    const {
+      className, learnerType, boxId, gridId, upWrapId, upGridId,
+      metaId, existingMap = {}, onInputFn, hintEl = null
+    } = opts;
+    const box = document.getElementById(boxId);
+    const grid = document.getElementById(gridId);
+    const upWrap = document.getElementById(upWrapId);
+    const upGrid = document.getElementById(upGridId);
+    const metaEl = document.getElementById(metaId);
+    if (!box || !grid) return;
+
+    if (!className || !learnerType) {
+      box.style.display = "none";
+      grid.innerHTML = "";
+      if (upGrid) upGrid.innerHTML = "";
+      if (upWrap) upWrap.style.display = "none";
+      if (hintEl) hintEl.textContent = "Select both Class and Learner Type to view compulsory fees and total exam clearance.";
+      return;
+    }
+
+    // Preserve any amounts the user already typed before re-rendering
+    const typed = {};
+    box.querySelectorAll("input[data-comp-fee-id]").forEach(inp => {
+      const val = parseAmount(inp.value);
+      if (val > 0) typed[inp.dataset.compFeeId] = val;
+    });
+
+    const cfg = RichVineDB.getConfig ? RichVineDB.getConfig() : {};
+    const rules = RichVineDB.getCompulsoryFeeRules(learnerType, className, null, cfg.currentTerm || "1st Term");
+    const defaults = RichVineDB.getCompulsoryFeeDefaults ? RichVineDB.getCompulsoryFeeDefaults(className) : {};
+    const reqNonTuition = rules.requiredFees.filter(f => f.id !== "tuition");
+    const upFees = rules.upcomingFees || [];
+
+    if (hintEl) {
+      hintEl.textContent = `Compulsory (${rules.learnerType}, ${rules.term}): ${rules.requiredFees.map(f => f.label).join(", ")}` +
+        (upFees.length > 0 ? ` | Due by 2nd Term: ${upFees.map(f => f.label).join(", ")}` : "");
+    }
+    if (metaEl) {
+      metaEl.textContent = `${className} • ${rules.learnerType} • ${rules.term}`;
+    }
+
+    const buildInputCard = (f, isUpcoming = false) => {
+      const val = typed[f.id] !== undefined ? typed[f.id]
+        : (existingMap[f.id] !== undefined ? existingMap[f.id] : (defaults[f.id] || ""));
+      const fmtVal = val ? formatAmount(val, true) : "";
+      return `
+        <div style="background:#fff;border:1px solid ${isUpcoming ? '#fde68a' : '#e2e8f0'};border-radius:8px;padding:8px 10px">
+          <label style="display:block;font-size:11.5px;font-weight:700;color:${isUpcoming ? '#92400e' : '#1e293b'};margin-bottom:4px">
+            ${f.label} (₦)
+          </label>
+          <input type="text" inputmode="decimal" class="form-control comp-fee-input" data-comp-fee-id="${f.id}" data-upcoming="${isUpcoming ? '1' : '0'}" value="${fmtVal}" placeholder="0.00" oninput="${onInputFn}()" style="font-size:13px;padding:6px 8px">
+        </div>`;
+    };
+
+    grid.innerHTML = reqNonTuition.map(f => buildInputCard(f, false)).join("");
+    if (upWrap && upGrid) {
+      if (upFees.length > 0) {
+        upWrap.style.display = "block";
+        upGrid.innerHTML = upFees.map(f => buildInputCard(f, true)).join("");
+      } else {
+        upWrap.style.display = "none";
+        upGrid.innerHTML = "";
+      }
+    }
+    box.querySelectorAll("input.comp-fee-input").forEach(inp => bindCurrencyInput(inp));
+    box.style.display = "block";
+  }
+
+  function _collectCompulsoryFeesFromBox(boxId) {
+    const map = {};
+    const box = document.getElementById(boxId);
+    if (!box) return map;
+    box.querySelectorAll("input[data-comp-fee-id]").forEach(inp => {
+      const amt = parseAmount(inp.value);
+      if (amt > 0) map[inp.dataset.compFeeId] = amt;
+    });
+    return map;
+  }
+
   function openEnrollModal() {
     const form = document.getElementById("enroll-form");
     if (form) {
@@ -2171,6 +2318,8 @@ const RichVineApp = (() => {
       if (fullyPaidChk) fullyPaidChk.checked = false;
       const payDateEl = form.querySelector("#enroll-payment-date");
       if (payDateEl) payDateEl.value = new Date().toISOString().split("T")[0];
+      const ltEl = form.querySelector("#enroll-learner-type");
+      if (ltEl) ltEl.value = "";
     }
 
     const classSel = document.getElementById("enroll-class");
@@ -2189,26 +2338,55 @@ const RichVineApp = (() => {
       }
       classSel.onchange = () => {
         const termFeeInput = document.getElementById("enroll-term-fee");
-        if (termFeeInput && classSel.value.includes("SSS 3")) {
-          // If no custom amount is typed yet, suggest the official SSS 3 Term School Fee (₦37,500 for this term)
+        if (termFeeInput && /\bsss\s*3|\bss\s*3/i.test(classSel.value)) {
           if (!termFeeInput.value || parseAmount(termFeeInput.value) === 0) {
             termFeeInput.value = formatAmount(37500, true);
           }
         }
+        renderEnrollCompulsoryFees();
       };
     }
     openModal("modal-enroll");
-    updateEnrollCompulsoryHint();
+    renderEnrollCompulsoryFees();
+  }
+
+  function renderEnrollCompulsoryFees() {
+    const className = document.getElementById("enroll-class")?.value || "";
+    const learnerType = document.getElementById("enroll-learner-type")?.value || "";
+    const hintEl = document.getElementById("enroll-compulsory-hint");
+    _renderCompulsoryFeeInputs({
+      className,
+      learnerType,
+      boxId: "enroll-compulsory-fees-box",
+      gridId: "enroll-compulsory-fees-grid",
+      upWrapId: "enroll-upcoming-exams-wrap",
+      upGridId: "enroll-upcoming-exams-grid",
+      metaId: "enroll-comp-meta",
+      onInputFn: "RichVineApp.updateEnrollClearanceTotal",
+      hintEl
+    });
+    updateEnrollClearanceTotal();
+  }
+
+  function updateEnrollClearanceTotal() {
+    const termFee = parseAmount(document.getElementById("enroll-term-fee")?.value);
+    const arrears = parseAmount(document.getElementById("enroll-arrears")?.value);
+    const tuitionPlusArrears = Math.round((termFee + arrears) * 100) / 100;
+
+    let compSum = 0;
+    document.querySelectorAll("#enroll-compulsory-fees-grid input[data-comp-fee-id]").forEach(inp => {
+      compSum += parseAmount(inp.value);
+    });
+    compSum = Math.round(compSum * 100) / 100;
+    const totalClearance = Math.round((tuitionPlusArrears + compSum) * 100) / 100;
+
+    _setText("enroll-sum-tuition", "₦" + formatAmount(tuitionPlusArrears, true));
+    _setText("enroll-sum-compulsory", "₦" + formatAmount(compSum, true));
+    _setText("enroll-sum-clearance-total", "₦" + formatAmount(totalClearance, true));
   }
 
   function updateEnrollCompulsoryHint() {
-    const typeEl = document.getElementById("enroll-learner-type");
-    const hintEl = document.getElementById("enroll-compulsory-hint");
-    if (!typeEl || !hintEl) return;
-    const isNew = typeEl.value === "New";
-    hintEl.textContent = isNew
-      ? "Compulsory: Tuition Fees, Application Form, Examination Fees, P.T.A, School Uniform, Lesson, Medical (+ Practical for Science; FLSC/BECE/WAEC for exam classes)"
-      : "Compulsory: Tuition Fees, Examination Fees, P.T.A, Lesson, Medical (+ Practical for Science; FLSC/BECE/WAEC for exam classes)";
+    renderEnrollCompulsoryFees();
   }
 
   function toggleFullyPaid(checkbox) {
@@ -2254,15 +2432,24 @@ const RichVineApp = (() => {
         initialPaid = termFee + arrears;
       }
 
+      const learnerType = form.querySelector("#enroll-learner-type")?.value || "";
+      const currentClass = form.querySelector("#enroll-class").value;
+      if (!form.querySelector("#enroll-firstname").value.trim() || !form.querySelector("#enroll-lastname").value.trim() || !currentClass || !learnerType) {
+        return showAlert("Please fill in first name, last name, class, and learner type.");
+      }
+
+      const compulsoryFees = _collectCompulsoryFeesFromBox("enroll-compulsory-fees-box");
+
       const student = {
         firstName:   form.querySelector("#enroll-firstname").value.trim(),
         lastName:    form.querySelector("#enroll-lastname").value.trim(),
         gender:      form.querySelector("#enroll-gender").value,
         dob:         form.querySelector("#enroll-dob").value,
-        currentClass:form.querySelector("#enroll-class").value,
-        learnerType: form.querySelector("#enroll-learner-type")?.value || "New",
+        currentClass:currentClass,
+        learnerType: learnerType,
         termFee:     termFee,
         arrears:     arrears,
+        compulsoryFees: compulsoryFees,
         initialPaid: initialPaid,
         initialPaymentDate: paymentDateRaw || new Date().toISOString().split("T")[0],
         parentName:  form.querySelector("#enroll-parent-name").value.trim(),
@@ -2273,20 +2460,9 @@ const RichVineApp = (() => {
         avatar:      "https://images.unsplash.com/photo-1519340241574-2cec6aef0c01?auto=format&fit=crop&w=300&q=80"
       };
 
-      if (!student.firstName || !student.lastName || !student.currentClass) {
-        return showAlert("Please fill in first name, last name, and class.");
-      }
-      if (student.termFee <= 0) {
-        // zero fee — proceed silently, admin can edit later
-      }
-
       const saved = RichVineDB.addStudent(student);
       closeModal("modal-enroll");
-      loadLearnersTab();
-      loadDashboard();
-      loadPaymentsTab();
-      loadOverviewTab();
-      loadClassHub();
+      refreshAllFinancialViews(saved.id);
       
       const paidMsg = initialPaid > 0 ? ` | Initial payment of ₦${formatAmount(initialPaid, true)} recorded` : "";
       showToast(`✓ ${saved.firstName} ${saved.lastName} enrolled! Term Fee: ₦${formatAmount(saved.termFee, true)}${paidMsg}`, "success");
@@ -2971,11 +3147,7 @@ const RichVineApp = (() => {
         });
       }
       closeModal("modal-record-payment");
-      loadDashboard();
-      loadPaymentsTab();
-      loadLearnersTab();
-      loadOverviewTab();
-      loadClassHub();
+      refreshAllFinancialViews(student.id);
 
       const arrearsMsg = saved.arrearsDeducted > 0
         ? ` | ₦${formatAmount(saved.arrearsDeducted, true)} applied to arrears, ₦${formatAmount(saved.termFeePaid, true)} to term fee`
@@ -3260,11 +3432,7 @@ const RichVineApp = (() => {
     if (!p) return;
     showConfirm(`⚠️ Delete Payment Receipt?<br><strong>${p.receiptNo} — ₦${formatAmount(p.amount, true)}</strong><br>Student: ${p.studentName}<br><small style="color:#64748b">This removes the payment from all records and deducts from revenue. This cannot be undone.</small>`, () => {
       RichVineDB.deletePayment(id);
-      loadPaymentsTab();
-      loadLearnersTab();
-      loadDashboard();
-      loadOverviewTab();
-      loadClassHub();
+      refreshAllFinancialViews(p.studentId);
       showToast(`✓ Payment ${p.receiptNo} permanently deleted. Revenue updated.`, "warning");
     });
   }
@@ -3457,7 +3625,36 @@ const RichVineApp = (() => {
     form.querySelector('#edit-s-arrears').value = formatAmount(openingArrears || 0, true);
     bindCurrencyInput(form.querySelector('#edit-s-term-fee'));
     bindCurrencyInput(form.querySelector('#edit-s-arrears'));
+    renderEditStudentCompulsoryFees(s.compulsoryFees || {});
     openModal('modal-edit-student');
+  }
+
+  function renderEditStudentCompulsoryFees(existingMap = null) {
+    const className = document.getElementById('edit-s-class')?.value || '';
+    const learnerType = document.getElementById('edit-s-learner-type')?.value || 'Regular';
+    _renderCompulsoryFeeInputs({
+      className,
+      learnerType,
+      boxId: 'edit-s-compulsory-fees-box',
+      gridId: 'edit-s-compulsory-fees-grid',
+      upWrapId: 'edit-s-upcoming-exams-wrap',
+      upGridId: 'edit-s-upcoming-exams-grid',
+      metaId: 'edit-s-comp-meta',
+      existingMap: existingMap || {},
+      onInputFn: 'RichVineApp.updateEditStudentClearanceTotal'
+    });
+    updateEditStudentClearanceTotal();
+  }
+
+  function updateEditStudentClearanceTotal() {
+    const termFee = parseAmount(document.getElementById('edit-s-term-fee')?.value);
+    const arrears = parseAmount(document.getElementById('edit-s-arrears')?.value);
+    let compSum = 0;
+    document.querySelectorAll('#edit-s-compulsory-fees-grid input[data-comp-fee-id]').forEach(inp => {
+      compSum += parseAmount(inp.value);
+    });
+    const total = Math.round((termFee + arrears + compSum) * 100) / 100;
+    _setText('edit-s-clearance-total', '₦' + formatAmount(total, true));
   }
 
   function handleEditStudentSubmit(e) {
@@ -3465,6 +3662,7 @@ const RichVineApp = (() => {
     const form = e.target;
     const id = form.querySelector('#edit-s-id').value;
     const newOpeningArrears = parseAmount(form.querySelector('#edit-s-arrears').value);
+    const compulsoryFees = _collectCompulsoryFeesFromBox('edit-s-compulsory-fees-box');
     const fields = {
       firstName:   form.querySelector('#edit-s-firstname').value.trim(),
       lastName:    form.querySelector('#edit-s-lastname').value.trim(),
@@ -3480,7 +3678,8 @@ const RichVineApp = (() => {
       termFee:     parseAmount(form.querySelector('#edit-s-term-fee').value),
       nextTermFee: form.querySelector('#edit-s-next-term-fee')?.value ? parseAmount(form.querySelector('#edit-s-next-term-fee').value) : null,
       openingArrears: newOpeningArrears,
-      arrears:     newOpeningArrears
+      arrears:     newOpeningArrears,
+      compulsoryFees: compulsoryFees
     };
     if (!fields.firstName || !fields.lastName || !fields.currentClass) {
       return showAlert('First name, last name, and class are required.');
@@ -3492,53 +3691,142 @@ const RichVineApp = (() => {
     }
     RichVineDB.updateStudent(id, fields);
     closeModal('modal-edit-student');
-    loadLearnersTab();
-    loadDashboard();
-    loadOverviewTab();
-    loadClassHub();
+    refreshAllFinancialViews(id);
     showToast(`✓ Profile updated for ${fields.firstName} ${fields.lastName}`, 'success');
   }
 
   // ── EDIT PAYMENT MODAL ─────────────────────────────────────────────────
+  let _editPayStudentClass = "";
+
+  function _buildEditCategorySelectHtml(studentClass, selectedCatId, fallbackName = "") {
+    const allCats = RichVineDB.getFeeCategories() || [];
+    const classCats = RichVineDB.getFeeCategories(studentClass || "") || allCats;
+    const list = classCats.some(c => c.id === selectedCatId) ? classCats : allCats;
+    let html = list.map(c => `<option value="${c.id}" ${c.id === selectedCatId ? 'selected' : ''}>${c.name}</option>`).join('');
+    if (selectedCatId && !list.some(c => c.id === selectedCatId)) {
+      html = `<option value="${selectedCatId}" selected>${fallbackName || selectedCatId}</option>` + html;
+    }
+    return html;
+  }
+
+  function addEditPaymentItemRow(itemData = null, studentClass = null) {
+    const container = document.getElementById('edit-pay-items-container');
+    if (!container) return;
+    const cls = studentClass !== null ? studentClass : _editPayStudentClass;
+    const catId = itemData?.category || '';
+    const catName = itemData?.categoryName || '';
+    const desc = itemData?.description || '';
+    const amt = itemData?.amount ? formatAmount(itemData.amount, true) : '';
+
+    const row = document.createElement('div');
+    row.className = 'edit-pay-item-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1.2fr 1.1fr .9fr auto;gap:6px;align-items:center;background:#fff;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px';
+    row.innerHTML = `
+      <select class="form-control edit-item-cat" required style="font-size:12px;padding:6px">
+        ${_buildEditCategorySelectHtml(cls, catId, catName)}
+      </select>
+      <input type="text" class="form-control edit-item-desc" value="${String(desc).replace(/"/g, '&quot;')}" placeholder="Description (optional)" style="font-size:12px;padding:6px">
+      <input type="text" inputmode="decimal" class="form-control edit-item-amount" value="${amt}" placeholder="0.00" required oninput="RichVineApp.updateEditPaymentTotal()" style="font-size:12px;padding:6px;font-weight:700">
+      <button type="button" class="btn-icon btn-danger" onclick="RichVineApp.removeEditPaymentItemRow(this)" title="Remove item" style="padding:4px 7px"><i class="fas fa-times"></i></button>
+    `;
+    container.appendChild(row);
+    bindCurrencyInput(row.querySelector('.edit-item-amount'));
+    updateEditPaymentTotal();
+  }
+
+  function removeEditPaymentItemRow(btn) {
+    const container = document.getElementById('edit-pay-items-container');
+    if (!container) return;
+    if (container.querySelectorAll('.edit-pay-item-row').length <= 1) {
+      return showAlert('At least one fee item is required on a receipt.');
+    }
+    btn.closest('.edit-pay-item-row')?.remove();
+    updateEditPaymentTotal();
+  }
+
+  function updateEditPaymentTotal() {
+    const itemsSection = document.getElementById('edit-pay-items-section');
+    const amtInput = document.getElementById('edit-pay-amount');
+    if (!itemsSection || itemsSection.style.display === 'none' || !amtInput) return;
+    let total = 0;
+    document.querySelectorAll('#edit-pay-items-container .edit-item-amount').forEach(inp => {
+      total += parseAmount(inp.value);
+    });
+    amtInput.value = formatAmount(Math.round(total * 100) / 100, true);
+  }
+
   function openEditPaymentModal(paymentId) {
     const payments = RichVineDB.getPayments();
     const p = payments.find(x => x.id === paymentId);
     if (!p) return;
     const form = document.getElementById('edit-payment-form');
     if (!form) return;
+
+    _editPayStudentClass = p.studentClass || '';
     form.querySelector('#edit-pay-id').value = p.id;
     form.querySelector('#edit-pay-student-info').textContent = `${p.studentName} · ${p.studentClass} · ${p.receiptNo}`;
-    form.querySelector('#edit-pay-amount').value = formatAmount(p.amount, true);
     form.querySelector('#edit-pay-date').value = p.date;
     form.querySelector('#edit-pay-method').value = p.paymentMethod;
     form.querySelector('#edit-pay-reference').value = p.reference || '';
     form.querySelector('#edit-pay-term').value = p.term || '1st Term';
-    
-    // Description field
-    const descInput = form.querySelector('#edit-pay-description');
-    if (descInput) descInput.value = p.description || p.details?.description || '';
 
-    // Category select
-    const catSel = form.querySelector('#edit-pay-category');
-    const cats = RichVineDB.getFeeCategories();
-    catSel.innerHTML = cats.map(c => `<option value="${c.id}" ${c.id===p.category?'selected':''}>${c.name}</option>`).join('');
-    
-    // Daycare month support in edit modal
+    const amtInput = form.querySelector('#edit-pay-amount');
+    const singleCatRow = form.querySelector('#edit-pay-single-cat-row');
+    const singleDescRow = form.querySelector('#edit-pay-single-desc-row');
     const daycareRow = form.querySelector('#edit-pay-daycare-row');
+    const itemsSection = form.querySelector('#edit-pay-items-section');
+    const itemsContainer = form.querySelector('#edit-pay-items-container');
+    const catSel = form.querySelector('#edit-pay-category');
+    const descInput = form.querySelector('#edit-pay-description');
     const monthSel = form.querySelector('#edit-pay-month');
-    if (monthSel && window.DAYCARE_BILLING_CYCLES) {
-      monthSel.innerHTML = '<option value="">— Select Billing Cycle —</option>' +
-        window.DAYCARE_BILLING_CYCLES.map(c => `<option value="${c.label}">${c.label} [${c.term}]</option>`).join('');
-    }
-    function updateEditDaycareRow() {
-      const isDaycare = catSel.value === 'daycare_fee';
-      if (daycareRow) daycareRow.style.display = isDaycare ? 'block' : 'none';
-    }
-    catSel.onchange = updateEditDaycareRow;
-    if (monthSel) monthSel.value = p.details?.month || '';
-    updateEditDaycareRow();
 
-    bindCurrencyInput(form.querySelector('#edit-pay-amount'));
+    const isMulti = Array.isArray(p.items) && p.items.length > 1;
+    if (itemsContainer) itemsContainer.innerHTML = '';
+
+    if (isMulti) {
+      if (itemsSection) itemsSection.style.display = 'block';
+      if (singleCatRow) singleCatRow.style.display = 'none';
+      if (singleDescRow) singleDescRow.style.display = 'none';
+      if (daycareRow) daycareRow.style.display = 'none';
+      if (catSel) catSel.required = false;
+      if (amtInput) {
+        amtInput.readOnly = true;
+        amtInput.style.background = '#f1f5f9';
+      }
+      p.items.forEach(it => addEditPaymentItemRow(it, p.studentClass));
+      updateEditPaymentTotal();
+    } else {
+      const singleItem = (Array.isArray(p.items) && p.items.length === 1) ? p.items[0] : p;
+      const singleCatId = singleItem.category || p.category;
+      const singleCatName = singleItem.categoryName || p.categoryName;
+      if (itemsSection) itemsSection.style.display = 'none';
+      if (singleCatRow) singleCatRow.style.display = '';
+      if (singleDescRow) singleDescRow.style.display = '';
+      if (catSel) {
+        catSel.required = true;
+        catSel.innerHTML = _buildEditCategorySelectHtml(p.studentClass, singleCatId, singleCatName);
+      }
+      if (amtInput) {
+        amtInput.readOnly = false;
+        amtInput.style.background = '';
+        amtInput.value = formatAmount(singleItem.amount !== undefined ? singleItem.amount : p.amount, true);
+      }
+      if (descInput) descInput.value = singleItem.description || p.description || p.details?.description || '';
+
+      if (monthSel && window.DAYCARE_BILLING_CYCLES) {
+        monthSel.innerHTML = '<option value="">— Select Billing Cycle —</option>' +
+          window.DAYCARE_BILLING_CYCLES.map(c => `<option value="${c.label}">${c.label} [${c.term}]</option>`).join('');
+      }
+      function updateEditDaycareRow() {
+        const isDaycare = catSel.value === 'daycare_fee';
+        if (daycareRow) daycareRow.style.display = isDaycare ? 'block' : 'none';
+      }
+      catSel.onchange = updateEditDaycareRow;
+      if (monthSel) monthSel.value = singleItem.details?.month || p.details?.month || '';
+      updateEditDaycareRow();
+    }
+
+    bindCurrencyInput(amtInput);
     openModal('modal-edit-payment');
   }
 
@@ -3546,42 +3834,64 @@ const RichVineApp = (() => {
     e.preventDefault();
     const form = e.target;
     const id = form.querySelector('#edit-pay-id').value;
-    const catSel = form.querySelector('#edit-pay-category');
-    const catId = catSel.value;
-    const baseCatName = catSel.options[catSel.selectedIndex]?.text || '';
-    let finalCatName = baseCatName;
-    let details = {};
+    const itemsSection = form.querySelector('#edit-pay-items-section');
+    const isMulti = itemsSection && itemsSection.style.display !== 'none';
+    const dateVal = form.querySelector('#edit-pay-date').value;
+    if (!dateVal) return showAlert('Please enter a valid date.');
 
-    if (catId === 'daycare_fee') {
-      const month = form.querySelector('#edit-pay-month')?.value;
-      if (month) {
-        details.month = month;
-        finalCatName = `${baseCatName} — ${month}`;
+    let fields = {
+      paymentMethod: form.querySelector('#edit-pay-method').value,
+      date:          dateVal,
+      reference:     form.querySelector('#edit-pay-reference').value.trim(),
+      term:          form.querySelector('#edit-pay-term').value
+    };
+
+    if (isMulti) {
+      const rowEls = form.querySelectorAll('#edit-pay-items-container .edit-pay-item-row');
+      const items = [];
+      for (let i = 0; i < rowEls.length; i++) {
+        const row = rowEls[i];
+        const catSel = row.querySelector('.edit-item-cat');
+        const catId = catSel?.value;
+        const catName = catSel?.options[catSel.selectedIndex]?.text || catId;
+        const desc = (row.querySelector('.edit-item-desc')?.value || '').trim();
+        const amt = parseAmount(row.querySelector('.edit-item-amount')?.value);
+        if (!catId || !amt || amt <= 0) {
+          return showAlert(`Please enter a valid category and amount for item #${i + 1}.`);
+        }
+        items.push({ category: catId, categoryName: catName, description: desc, amount: amt });
       }
+      if (!items.length) return showAlert('Please include at least one valid fee item.');
+      fields.items = items;
+      fields.amount = Math.round(items.reduce((s, it) => s + it.amount, 0) * 100) / 100;
+    } else {
+      const catSel = form.querySelector('#edit-pay-category');
+      const catId = catSel.value;
+      const baseCatName = catSel.options[catSel.selectedIndex]?.text || '';
+      let finalCatName = baseCatName;
+      let details = {};
+
+      if (catId === 'daycare_fee') {
+        const month = form.querySelector('#edit-pay-month')?.value;
+        if (month) {
+          details.month = month;
+          finalCatName = `${baseCatName} — ${month}`;
+        }
+      }
+      const description = (form.querySelector('#edit-pay-description')?.value || '').trim();
+      const amount = parseAmount(form.querySelector('#edit-pay-amount').value);
+      if (!amount || amount <= 0) return showAlert('Please enter a valid amount.');
+
+      fields.amount = amount;
+      fields.category = catId;
+      fields.categoryName = finalCatName;
+      fields.description = description;
+      if (details.month) fields.details = details;
     }
 
-    const description = (form.querySelector('#edit-pay-description')?.value || '').trim();
-
-    const fields = {
-      amount:        parseAmount(form.querySelector('#edit-pay-amount').value),
-      category:      catId,
-      categoryName:  finalCatName,
-      paymentMethod: form.querySelector('#edit-pay-method').value,
-      date:          form.querySelector('#edit-pay-date').value,
-      reference:     form.querySelector('#edit-pay-reference').value.trim(),
-      term:          form.querySelector('#edit-pay-term').value,
-      description:   description,
-      ...(details.month ? { details } : {})
-    };
-    if (!fields.amount || fields.amount <= 0) return showAlert('Please enter a valid amount.');
-    if (!fields.date) return showAlert('Please enter a valid date.');
-    RichVineDB.updatePayment(id, fields);
+    const updated = RichVineDB.updatePayment(id, fields);
     closeModal('modal-edit-payment');
-    loadPaymentsTab();
-    loadLearnersTab();
-    loadDashboard();
-    loadOverviewTab();
-    loadClassHub();
+    refreshAllFinancialViews(updated?.studentId || null);
     showToast(`✓ Payment record corrected successfully`, 'success');
   }
 
@@ -7622,8 +7932,13 @@ const RichVineApp = (() => {
     quickSelectPaymentCategory,
     quickSelectDaycareCycle,
     openEditStudentModal,
+    renderEditStudentCompulsoryFees,
+    updateEditStudentClearanceTotal,
     handleEditStudentSubmit,
     openEditPaymentModal,
+    addEditPaymentItemRow,
+    removeEditPaymentItemRow,
+    updateEditPaymentTotal,
     handleEditPaymentSubmit,
     openLogExpenseModal,
     addExpenseItemRow,
@@ -7742,6 +8057,8 @@ const RichVineApp = (() => {
     changeAdminPasswordSubmit,
     onSecurityTargetAccountChange,
     updateEnrollCompulsoryHint,
+    renderEnrollCompulsoryFees,
+    updateEnrollClearanceTotal,
     syncStudentsToCloud,
     loadTeachersTab,
     generateTeacherPassword,
