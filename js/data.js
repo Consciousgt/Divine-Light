@@ -3,7 +3,7 @@ const DPS_STUDENTS_LIST = (typeof window !== "undefined" && window.DPS_STUDENTS 
   : (typeof require !== "undefined" ? (function() { try { return require("./dps-students.js"); } catch(e) { return []; } })() : []);
 
 /**
- * Divine Light School — Complete Data Schema v6
+ * JAC MARY Group of School — Complete Data Schema v6
  * 2026/2027 Academic Session
  * Fresh start: Zero dummy students, zero dummy payments, zero dummy expenses.
  * Clean, production-ready schema with:
@@ -212,12 +212,12 @@ const TUTORIAL_FEE_CATEGORIES = [
 
 const DEFAULT_DATA = {
   config: {
-    schoolName: _bursarCfg.schoolName || "DIVINE LIGHT SCHOOL",
-    schoolShortName: _bursarCfg.schoolShortName || "DIVINE LIGHT",
-    acronym: _bursarCfg.acronym || "DLS",
+    schoolName: _bursarCfg.schoolName || "JAC MARY GROUP OF SCHOOL",
+    schoolShortName: _bursarCfg.schoolShortName || "JAC MARY",
+    acronym: _bursarCfg.acronym || "JMGS",
     motto: _bursarCfg.motto || "Gateway to Academic Excellence & Moral Integrity",
     address: _bursarCfg.address || "5-7 Olukayode Street, Imoro, Ogijo, Ogun State, Nigeria",
-    contactEmail: _bursarCfg.contactEmail || "admin@divinelightschool.edu.ng",
+    contactEmail: _bursarCfg.contactEmail || "admin@jacmaryschools.edu.ng",
     phone: _bursarCfg.phone || "08012345678",
     adminContact: _bursarCfg.adminContact || "08012345678",
     currentSession: "2026/2027",
@@ -365,7 +365,7 @@ const DEFAULT_DATA = {
       date: new Date().toLocaleString("en-GB"),
       action: "DATABASE_INITIALIZED",
       user: "System",
-      details: "Divine Light School Database Initialized. Ready for live records."
+      details: "JAC MARY Group of School Database Initialized. Ready for live records."
     }
   ]
 };
@@ -3467,7 +3467,7 @@ class RichVineDB {
       date: new Date().toLocaleString("en-GB"),
       action: "DATABASE_RESET",
       user: RichVineDB._getAdminUser("Admin"),
-      details: "Divine Light School Database cleared and reset to fresh state."
+      details: "JAC MARY Group of School Database cleared and reset to fresh state."
     }];
     try {
       localStorage.setItem(this.KEY, JSON.stringify(clean));

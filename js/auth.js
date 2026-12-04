@@ -1,5 +1,5 @@
 ﻿/**
- * Divine Light School - Authentication & Security Handler
+ * JAC MARY Group of School - Authentication & Security Handler
  * Powered by BursarIQ
  */
 
@@ -175,7 +175,7 @@ class RichVineAuth {
   }
 }
 
-// Global exposure for Divine Light School Authentication
+// Global exposure for JAC MARY Group of School Authentication
 if (typeof window !== "undefined") {
   window.getActiveAdminCredentials = getActiveAdminCredentials;
   window.DPSAuth = RichVineAuth;

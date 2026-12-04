@@ -1,5 +1,5 @@
 /**
- * Divine Light School — Main App Controller v6
+ * JAC MARY Group of School — Main App Controller v6
  * - Accepts any amount including kobo (step="any") with commas
  * - Currency formatting helper (parseAmount, formatAmount)
  * - Auto-formats input fields on blur and typing
@@ -1202,7 +1202,7 @@ const RichVineApp = (() => {
     var additionalFees = getAdditionalFeeItems();
 
     var bankName = (document.getElementById('fn-bank-name')?.value || dbCfg.bankDetails?.name || 'Zenith Bank Plc').trim();
-    var bankAcctName = (document.getElementById('fn-bank-acct-name')?.value || dbCfg.bankDetails?.accountName || 'DIVINE LIGHT SCHOOL').trim();
+    var bankAcctName = (document.getElementById('fn-bank-acct-name')?.value || dbCfg.bankDetails?.accountName || 'JAC MARY GROUP OF SCHOOL').trim();
     var bankAcctNo = (document.getElementById('fn-bank-acct-no')?.value || dbCfg.bankDetails?.accountNumber || '1017482910').trim();
 
     var feeMap = {};
@@ -1242,7 +1242,7 @@ const RichVineApp = (() => {
     var additionalFees = getAdditionalFeeItems();
 
     var bankName = (document.getElementById('fn-bank-name')?.value || 'Zenith Bank Plc').trim();
-    var bankAcctName = (document.getElementById('fn-bank-acct-name')?.value || 'DIVINE LIGHT SCHOOL').trim();
+    var bankAcctName = (document.getElementById('fn-bank-acct-name')?.value || 'JAC MARY GROUP OF SCHOOL').trim();
     var bankAcctNo = (document.getElementById('fn-bank-acct-no')?.value || '1017482910').trim();
 
     // Persist bank details to DB config
@@ -3908,7 +3908,7 @@ const RichVineApp = (() => {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Divine Light School — CBT Result Slip: ${_escape(sub.studentName)}</title>
+        <title>JAC MARY Group of School — CBT Result Slip: ${_escape(sub.studentName)}</title>
         <style>
           body { font-family: 'Times New Roman', serif; margin: 40px; color: #111; }
           .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
@@ -3928,10 +3928,10 @@ const RichVineApp = (() => {
       </head>
       <body>
         <div class="header">
-          <h1>DIVINE LIGHT SCHOOL</h1>
+          <h1>JAC MARY GROUP OF SCHOOL</h1>
           <p><strong>Motto: Soaring High</strong></p>
           <p>5-7 Olukayode Street, Imoro, Ogijo, Shagamu - Ikorodu Road, Shagamu, Ogun State</p>
-          <p>Admin Contact: 09053126809 | Email: admin@divinelightschool.edu.ng</p>
+          <p>Admin Contact: 09053126809 | Email: admin@jacmaryschools.edu.ng</p>
           <div class="badge-box">OFFICIAL COMPUTER-BASED TEST (CBT) EXAMINATION RESULT SLIP</div>
         </div>
 
@@ -3985,7 +3985,7 @@ const RichVineApp = (() => {
             <div class="sig-line">Candidate Signature</div>
           </div>
           <div>
-            <div class="sig-line" style="font-style:italic;color:#666">Divine Light School Automated Verifier</div>
+            <div class="sig-line" style="font-style:italic;color:#666">JAC MARY Group of School Automated Verifier</div>
           </div>
           <div>
             <div class="sig-line">Principal / Exam Officer</div>
@@ -3993,7 +3993,7 @@ const RichVineApp = (() => {
         </div>
 
         <div style="margin-top:40px;text-align:center;font-size:10px;color:#888;border-top:1px solid #eee;padding-top:8px">
-          Verified Divine Light School CBT Document • Serial: ${_escape(sub.id)} • Valid across school records.
+          Verified JAC MARY Group of School CBT Document • Serial: ${_escape(sub.id)} • Valid across school records.
         </div>
       </body>
       </html>
@@ -4213,7 +4213,7 @@ const RichVineApp = (() => {
 
     if (preview) preview.style.display = "block";
     if (summary) {
-      summary.innerHTML = `✓ <strong>${_bulkStudentRows.length}</strong> valid student records parsed and ready for enrollment into Divine Light School.`;
+      summary.innerHTML = `✓ <strong>${_bulkStudentRows.length}</strong> valid student records parsed and ready for enrollment into JAC MARY Group of School.`;
     }
     if (errorsDiv) {
       if (errors.length > 0) {
@@ -4254,7 +4254,7 @@ const RichVineApp = (() => {
 
     const result = RichVineDB.addStudentsBatch(_bulkStudentRows);
     closeModal("modal-bulk-student-import");
-    showToast(`✓ Successfully enrolled ${result.added} student(s) into Divine Light School!`, "success", 4000);
+    showToast(`✓ Successfully enrolled ${result.added} student(s) into JAC MARY Group of School!`, "success", 4000);
     loadLearnersTab();
     loadClassHub();
     loadDashboard();
@@ -4607,7 +4607,7 @@ const RichVineApp = (() => {
     }
     const cleanBackup = {
       backupDate: new Date().toISOString(),
-      schoolName: data.config?.schoolName || "DIVINE LIGHT SCHOOL",
+      schoolName: data.config?.schoolName || "JAC MARY GROUP OF SCHOOL",
       session: data.config?.currentSession || "2026/2027",
       config: data.config,
       students: data.students || [],
@@ -6490,7 +6490,7 @@ const RichVineApp = (() => {
     if (!tbody) return showAlert("Attendance table not found.", "warning");
 
     const cfg = (RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
     const schoolMotto = cfg.motto || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.motto) || "Gateway to Academic Excellence & Moral Integrity";
 
     const html = `<!DOCTYPE html>
@@ -6839,7 +6839,7 @@ const RichVineApp = (() => {
     if (!table) return showAlert("Broadsheet table not found.", "warning");
 
     const cfg = (RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
     const schoolMotto = cfg.motto || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.motto) || "Gateway to Academic Excellence & Moral Integrity";
     const schoolAddress = cfg.address || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolAddress) || "5-7 Olukayode Street, Imoro, Ogijo, Ogun State";
     const schoolPhone = cfg.phone || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolPhone) || "09053126809";
@@ -6930,7 +6930,7 @@ const RichVineApp = (() => {
     `).join("");
 
     const cfg = (RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-    const reportSchoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+    const reportSchoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
     const reportMotto = cfg.motto || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.motto) || "Gateway to Academic Excellence & Moral Integrity";
 
     container.innerHTML = `
@@ -7213,7 +7213,7 @@ const RichVineApp = (() => {
     }
 
     const cfg = (RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+    const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
     const schoolMotto = cfg.motto || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.motto) || "Gateway to Academic Excellence & Moral Integrity";
     const schoolAddress = cfg.address || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolAddress) || "5-7 Olukayode Street, Imoro, Ogijo, Ogun State";
 
@@ -7458,15 +7458,15 @@ const RichVineApp = (() => {
     const elEmail = document.getElementById("set-school-email");
     const elWeb = document.getElementById("set-school-website");
 
-    if (elName) elName.value = cfg.schoolName || "DIVINE LIGHT SCHOOL";
-    if (elShort) elShort.value = cfg.schoolShortName || "DIVINE LIGHT";
-    if (elAcronym) elAcronym.value = cfg.acronym || "DLS";
+    if (elName) elName.value = cfg.schoolName || "JAC MARY GROUP OF SCHOOL";
+    if (elShort) elShort.value = cfg.schoolShortName || "JAC MARY";
+    if (elAcronym) elAcronym.value = cfg.acronym || "JMGS";
     if (elMotto) elMotto.value = cfg.motto || "Gateway to Academic Excellence & Moral Integrity";
     if (elAddress) elAddress.value = cfg.address || "12 Education Boulevard, Victoria Island / Ikeja, Lagos State, Nigeria";
     if (elPhone) elPhone.value = cfg.phone || "08012345678";
     if (elAdminPhone) elAdminPhone.value = cfg.adminContact || cfg.phone || "08012345678";
-    if (elEmail) elEmail.value = cfg.contactEmail || "admin@divinelightschool.edu.ng";
-    if (elWeb) elWeb.value = cfg.websiteUrl || "https://divinelightschool.edu.ng";
+    if (elEmail) elEmail.value = cfg.contactEmail || "admin@jacmaryschools.edu.ng";
+    if (elWeb) elWeb.value = cfg.websiteUrl || "https://jacmaryschools.edu.ng";
 
     // Calendar & Bank fields
     const elSession = document.getElementById("set-current-session");

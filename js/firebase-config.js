@@ -1,5 +1,5 @@
 ﻿/**
- * Divine Light School — Firebase Config v6
+ * JAC MARY Group of School — Firebase Config v6
  * Real-Time Cloud Synchronization, Multi-Tab Persistent Cache & Spark Free-Tier Quota Shield
  */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";

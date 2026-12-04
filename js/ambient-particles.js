@@ -1,5 +1,5 @@
 /**
- * Divine Light School — Ambient Live Canvas Engine
+ * JAC MARY Group of School — Ambient Live Canvas Engine
  * Lightweight, high-performance 60fps dynamic background effects
  * Across all portals: Admin Login, Teacher Portal, CBT, and Dashboard.
  */

@@ -2,7 +2,7 @@
  * BursarIQ Service Worker v1.0
  * Offline-first caching for robust mobile experience
  */
-const CACHE_NAME = 'bursariq-v2';
+const CACHE_NAME = 'bursariq-v3';
 const OFFLINE_URL = './index.html';
 
 // Assets to pre-cache for offline use

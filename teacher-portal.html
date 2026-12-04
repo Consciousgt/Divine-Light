@@ -4,7 +4,7 @@
   <script src="school.config.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Staff & Teacher Academic Portal — Divine Light School | Powered by BursarIQ</title>
+  <title>Staff & Teacher Academic Portal — JAC MARY Group of School | Powered by BursarIQ</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%200%20100%20100%22><text y=%22.9em%22 font-size=%2290%22>👨‍🏫</text></svg>">
   
   <!-- Tailwind CSS CDN -->
@@ -72,7 +72,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Divine Light">
+  <meta name="apple-mobile-web-app-title" content="JAC MARY">
   <meta name="theme-color" content="#0284c7">
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
@@ -86,7 +86,7 @@
         </div>
         <div>
           <h1 class="font-bold text-base md:text-lg text-white leading-tight flex items-center gap-2">
-            <span class="school-short-name-text">DIVINE LIGHT</span> Staff Portal
+            <span class="school-short-name-text">JAC MARY</span> Staff Portal
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" id="teacherBadgeClass">Class</span>
           </h1>
           <p class="text-xs text-slate-400" id="teacherGreeting">Welcome, Teacher</p>
@@ -1777,7 +1777,7 @@
       const week = document.getElementById('weeklyWeekSelect').value;
       const term = document.getElementById('weeklyTermSelect')?.value || '1st Term';
       const cfg = (typeof RichVineDB !== 'undefined' && RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
       const teacherName = currentTeacher ? currentTeacher.name : "Academic Staff";
 
       const rowsHtml = weeklyStudents.map((st, idx) => {
@@ -2127,7 +2127,7 @@
       const className = document.getElementById('examClassSelect').value;
       const term = document.getElementById('examTermSelect').value;
       const cfg = (typeof RichVineDB !== 'undefined' && RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
       const teacherName = currentTeacher ? currentTeacher.name : "Subject Teacher";
 
       const rowsHtml = examStudents.map((st, idx) => {
@@ -2217,7 +2217,7 @@
       const histClassSel = document.getElementById("historyClassSelect");
       const cls = (histClassSel && histClassSel.value && histClassSel.value !== 'All') ? histClassSel.value : (currentTeacher.assignedClass || "All Classes");
       const cfg = (typeof RichVineDB !== 'undefined' && RichVineDB.getConfig ? RichVineDB.getConfig() : {}) || {};
-      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "DIVINE LIGHT SCHOOL";
+      const schoolName = cfg.schoolName || (window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) || "JAC MARY GROUP OF SCHOOL";
       const teacherName = currentTeacher ? currentTeacher.name : "Class Teacher";
 
       const html = `<!DOCTYPE html>

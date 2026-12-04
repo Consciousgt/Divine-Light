@@ -1,6 +1,6 @@
 ﻿/**
  * ===================================================================
- * DIVINE LIGHT SCHOOL — MASTER INSTITUTIONAL CONFIGURATION FILE
+ * JAC MARY GROUP OF SCHOOL — MASTER INSTITUTIONAL CONFIGURATION FILE
  * Powered by BursarIQ — "Every naira accounted for."
  * ===================================================================
  * 
@@ -36,19 +36,19 @@
 
   const defaultConfig = {
     // ── 1. Basic School Identity ──────────────────────────────────────
-    schoolName: "DIVINE LIGHT SCHOOL",
-    schoolShortName: "DIVINE LIGHT",
-    acronym: "DLS",
+    schoolName: "JAC MARY GROUP OF SCHOOL",
+    schoolShortName: "JAC MARY",
+    acronym: "JMGS",
     motto: "Gateway to Academic Excellence & Moral Integrity",
-    logoText: "DLS",
+    logoText: "JMGS",
     logoUrl: "assets/images/bursariq-logo.png",
     
     // ── 2. Contact & Physical Location ────────────────────────────────
     address: "5-7 Olukayode Street, Imoro, Ogijo, Ogun State, Nigeria",
     phone: "09053126809",
     adminContact: "09053126809",
-    contactEmail: "divinelightschool@gmail.com",
-    websiteUrl: "https://divinelightschool.edu.ng",
+    contactEmail: "jacmaryschools@gmail.com",
+    websiteUrl: "https://jacmaryschools.edu.ng",
     
     // ── 3. Academic Calendar & Currency ───────────────────────────────
     currentSession: "2026/2027",
@@ -59,7 +59,7 @@
     // ── 4. Official Banking Details ───────────────────────────────────
     bankDetails: {
       bankName: "Zenith Bank Plc",
-      accountName: "DIVINE LIGHT SCHOOL - BURSARY",
+      accountName: "JAC MARY GROUP OF SCHOOL - BURSARY",
       accountNumber: "1012345678",
       tinNumber: "TIN-9876543210"
     },

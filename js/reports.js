@@ -1,10 +1,10 @@
 ﻿/**
- * DIVINE LIGHT SCHOOL — Reports Module v3
+ * JAC MARY GROUP OF SCHOOL — Reports Module v3
  * Handles CSV export, receipts, ledger, expenses, student balance breakdown, and P&L overview
  */
 const RichVineReports = (() => {
   const currency = "₦";
-  const school = (typeof window !== 'undefined' && window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) ? window.BURSARIQ_CONFIG.schoolName : 'DIVINE LIGHT SCHOOL';
+  const school = (typeof window !== 'undefined' && window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) ? window.BURSARIQ_CONFIG.schoolName : 'JAC MARY GROUP OF SCHOOL';
   const addr     = "5-7 Olukayode Street, Imoro, Ogijo, Shagamu - Ikorodu Road, Shagamu, Ogun State";
 
   // ── Date range helpers ──────────────────────────────────────────────────
@@ -36,7 +36,7 @@ const RichVineReports = (() => {
 
   // ── Universal Multi-Platform Print Helper (Desktop, iOS Safari & Android Mobile) ──
   function printHtmlDocument(html, title) {
-    const docTitle = title || "Divine Light School Official Document";
+    const docTitle = title || "JAC MARY Group of School Official Document";
 
     // Ensure print-trigger script is embedded in html so new window triggers print automatically
     const autoPrintScript = `
@@ -271,7 +271,7 @@ const RichVineReports = (() => {
       </div>
 
       <div class="footer">
-        <p>Official receipt generated from the DIVINE LIGHT SCHOOL Automated Bursary System.</p>
+        <p>Official receipt generated from the JAC MARY GROUP OF SCHOOL Automated Bursary System.</p>
         <p>Enquiries: ${config.contactEmail} | ${config.phone}</p>
         <button onclick="window.print()" class="no-print" style="margin-top:12px;padding:10px 28px;background:#0080c8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600">🖨 Print Receipt</button>
       </div>
@@ -754,12 +754,12 @@ const RichVineReports = (() => {
         <div style="text-align:center;width:220px">
           <div style="border-bottom:1px solid #334155;height:35px;margin-bottom:6px"></div>
           <div style="font-weight:700;font-size:12px">Bursar / Accounts Officer</div>
-          <div style="font-size:10.5px;color:#64748b">DIVINE LIGHT SCHOOL Treasury</div>
+          <div style="font-size:10.5px;color:#64748b">JAC MARY GROUP OF SCHOOL Treasury</div>
         </div>
         <div style="text-align:center;width:220px">
           <div style="border-bottom:1px solid #334155;height:35px;margin-bottom:6px"></div>
           <div style="font-weight:700;font-size:12px">Principal / Director</div>
-          <div style="font-size:10.5px;color:#64748b">DIVINE LIGHT SCHOOL Administration</div>
+          <div style="font-size:10.5px;color:#64748b">JAC MARY GROUP OF SCHOOL Administration</div>
         </div>
       </div>
 
@@ -833,7 +833,7 @@ const RichVineReports = (() => {
 
       // Build detailed transactions sheet & category summary
       const rows = [
-        [`DIVINE LIGHT SCHOOL — Category Bill Report per Class`],
+        [`JAC MARY GROUP OF SCHOOL — Category Bill Report per Class`],
         [`Timeframe: ${label}`, `Filter Section: ${secFilterLabel}`, `Filter Class: ${classFilter || 'All'}`, `Filter Category: ${catFilterLabel}`],
         [`Generated: ${new Date().toLocaleString('en-GB')}`],
         [],
@@ -1249,7 +1249,7 @@ const RichVineReports = (() => {
           </div>
 
           <div class="footer">
-            <div class="bursariq-audit-footer" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px dashed #94a3b8;font-size:10px;color:#475569;"><span><strong style="color:#0b2b48">POWERED BY BURSARIQ</strong> &bull; <em>Every naira accounted for.</em></span><span>Official Audit Verification &bull; Certified Document</span></div><p style="margin-top:6px">Official Bursary Financial Statement &bull; DIVINE LIGHT SCHOOL Bursary Management System &bull; Generated on ${new Date().toLocaleString('en-GB')}</p>
+            <div class="bursariq-audit-footer" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px dashed #94a3b8;font-size:10px;color:#475569;"><span><strong style="color:#0b2b48">POWERED BY BURSARIQ</strong> &bull; <em>Every naira accounted for.</em></span><span>Official Audit Verification &bull; Certified Document</span></div><p style="margin-top:6px">Official Bursary Financial Statement &bull; JAC MARY GROUP OF SCHOOL Bursary Management System &bull; Generated on ${new Date().toLocaleString('en-GB')}</p>
             <button onclick="window.print()" class="btn-print no-print" style="margin-top:10px">🖨 Print / Save as PDF</button>
           </div>
         </div>
@@ -1398,7 +1398,7 @@ const RichVineReports = (() => {
           <div class="pass-footer-micro">
             <span>Issue Date: ${issueDate}</span>
             <span>Valid with official school stamp only &bull; Non-transferable</span>
-            <span>Divine Light Bursary &bull; 2026/2027</span>
+            <span>JAC MARY Bursary &bull; 2026/2027</span>
           </div>
         </div>`;
 
@@ -1417,7 +1417,7 @@ const RichVineReports = (() => {
       <div class="a4-sheet">
         <div class="sheet-watermark-header no-print">
           <span>Sheet ${pIdx + 1} of ${totalPages} &bull; Class: <b>${page.className}</b> (${page.students.length} Pass${page.students.length > 1 ? 'es' : ''})</span>
-          <span style="font-size:11px;color:#64748b">DIVINE LIGHT SCHOOL Clearance Passes &bull; 4 per A4</span>
+          <span style="font-size:11px;color:#64748b">JAC MARY GROUP OF SCHOOL Clearance Passes &bull; 4 per A4</span>
         </div>
         <div class="passes-container">
           ${passesHtml}
@@ -1803,7 +1803,7 @@ const RichVineReports = (() => {
       <div class="controls-bar">
         <h2>
           <span>&#127891;</span>
-          <span>DIVINE LIGHT SCHOOL &mdash; Examination Clearance Passes (${totalPasses} Cleared Learner${totalPasses > 1 ? 's' : ''} &bull; ${totalPages} A4 Sheet${totalPages > 1 ? 's' : ''})</span>
+          <span>JAC MARY GROUP OF SCHOOL &mdash; Examination Clearance Passes (${totalPasses} Cleared Learner${totalPasses > 1 ? 's' : ''} &bull; ${totalPages} A4 Sheet${totalPages > 1 ? 's' : ''})</span>
         </h2>
         <button class="btn-print" onclick="window.print()">
           <span>&#128424;</span> Print Passes (4 per A4)
@@ -1982,7 +1982,7 @@ const RichVineReports = (() => {
           <div class="slip-footer-micro">
             <span>Notice Date: ${issueDateStr}</span>
             <span>Ref: ${refSerial} &bull; Please disregard if payment was made in the last 24hrs</span>
-            <span>Divine Light Bursary &bull; 2026/2027</span>
+            <span>JAC MARY Bursary &bull; 2026/2027</span>
           </div>
         </div>`;
 
@@ -2001,7 +2001,7 @@ const RichVineReports = (() => {
       <div class="a4-sheet">
         <div class="sheet-watermark-header no-print">
           <span>Sheet ${pIdx + 1} of ${totalPages} &bull; Class: <b>${page.className}</b> (${page.students.length} Reminder${page.students.length > 1 ? 's' : ''})</span>
-          <span style="font-size:11px;color:#dc2626;font-weight:700">DIVINE LIGHT SCHOOL Fees Reminders &bull; 4 per A4</span>
+          <span style="font-size:11px;color:#dc2626;font-weight:700">JAC MARY GROUP OF SCHOOL Fees Reminders &bull; 4 per A4</span>
         </div>
         <div class="passes-container">
           ${remindersHtml}
@@ -2394,7 +2394,7 @@ const RichVineReports = (() => {
       <div class="controls-bar">
         <h2>
           <span>&#9888;</span>
-          <span>DIVINE LIGHT SCHOOL &mdash; School Fees Reminders (${totalReminders} Debtor${totalReminders > 1 ? 's' : ''} &bull; ${totalPages} A4 Sheet${totalPages > 1 ? 's' : ''})</span>
+          <span>JAC MARY GROUP OF SCHOOL &mdash; School Fees Reminders (${totalReminders} Debtor${totalReminders > 1 ? 's' : ''} &bull; ${totalPages} A4 Sheet${totalPages > 1 ? 's' : ''})</span>
         </h2>
         <button class="btn-print" onclick="window.print()">
           <span>&#128424;</span> Print Reminders (4 per A4)
@@ -2526,7 +2526,7 @@ const RichVineReports = (() => {
 <body>
 <div class="page">
   <div class="header">
-    <h1><span style="font-size:16px">📋</span> DIVINE LIGHT SCHOOL — Expense Statement</h1>
+    <h1><span style="font-size:16px">📋</span> JAC MARY GROUP OF SCHOOL — Expense Statement</h1>
     <h2>Period: ${label}${sectionLabel}${periodTypeLabel}${categoryLabel}</h2>
   </div>
 
@@ -2594,7 +2594,7 @@ const RichVineReports = (() => {
   function printClassRecords(className) {
     className = className || 'All';
     const config = RichVineDB.getConfig();
-    const school = config?.schoolName || 'DIVINE LIGHT SCHOOL';
+    const school = config?.schoolName || 'JAC MARY GROUP OF SCHOOL';
     const motto = config?.motto || 'Excellence and Integrity';
     const addr = config?.address || '';
     const phone = config?.phone || '';
@@ -2799,7 +2799,7 @@ const RichVineReports = (() => {
     sectionFilter = sectionFilter || document.getElementById('clearance-section-filter')?.value || document.getElementById('report-section-filter')?.value || 'All';
 
     const config = RichVineDB.getConfig();
-    const school = config?.schoolName || 'DIVINE LIGHT SCHOOL';
+    const school = config?.schoolName || 'JAC MARY GROUP OF SCHOOL';
     const motto = config?.motto || 'Excellence and Integrity';
     const addr = config?.address || '';
     const phone = config?.phone || '';
@@ -2964,7 +2964,7 @@ const RichVineReports = (() => {
     sectionFilter = sectionFilter || document.getElementById('clearance-section-filter')?.value || document.getElementById('report-section-filter')?.value || 'All';
 
     const config = RichVineDB.getConfig();
-    const school = config?.schoolName || 'DIVINE LIGHT SCHOOL';
+    const school = config?.schoolName || 'JAC MARY GROUP OF SCHOOL';
     const motto = config?.motto || 'Excellence and Integrity';
     const addr = config?.address || '';
     const phone = config?.phone || '';
@@ -3416,7 +3416,7 @@ const RichVineReports = (() => {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>DIVINE LIGHT SCHOOL - Annual Staff Salary &amp; Payroll Schedule (${targetYear})</title>
+  <title>JAC MARY GROUP OF SCHOOL - Annual Staff Salary &amp; Payroll Schedule (${targetYear})</title>
   <style>
     @page {
       size: A4 landscape;
@@ -3644,7 +3644,7 @@ const RichVineReports = (() => {
     <!-- Ribbon Header -->
     <div class="excel-ribbon">
       <div class="excel-title">
-        <h1>DIVINE LIGHT SCHOOL &mdash; BURSARY DEPARTMENT</h1>
+        <h1>JAC MARY GROUP OF SCHOOL &mdash; BURSARY DEPARTMENT</h1>
         <p>STAFF SALARY &amp; PAYROLL SCHEDULE &mdash; ANNUAL DISBURSEMENT LEDGER (${targetYear})</p>
         <div class="sub-note">
           &bull; Accounting Rule: Section staff salaries are directly deducted from section revenue (Primary, Junior, Senior, General)
@@ -3718,7 +3718,7 @@ const RichVineReports = (() => {
     <div class="excel-footer">
       <div>
         <b>Auditing &amp; Compliance:</b> All salary expenditures verified against bank transaction logs &amp; cash disbursement vouchers.<br>
-        DIVINE LIGHT SCHOOL &bull; 5-7 Olukayode Street, Imoro, Ogijo, Ogun State &bull; Contact: 09053126809
+        JAC MARY GROUP OF SCHOOL &bull; 5-7 Olukayode Street, Imoro, Ogijo, Ogun State &bull; Contact: 09053126809
       </div>
       <div style="text-align:right">
         <b>Bursar Signature:</b> _________________________ &nbsp;&nbsp;&nbsp;
@@ -3750,8 +3750,8 @@ const RichVineReports = (() => {
     const summary = RichVineDB.getStaffLoanSummary(staffId);
     const loans = RichVineDB.getStaffLoans(staffId);
     const config = RichVineDB.getConfig();
-    const school = config.schoolName || "DIVINE LIGHT SCHOOL";
-    const addr = config.schoolAddress || "DIVINE LIGHT SCHOOL Campus";
+    const school = config.schoolName || "JAC MARY GROUP OF SCHOOL";
+    const addr = config.schoolAddress || "JAC MARY GROUP OF SCHOOL Campus";
 
     const fmt = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const isActive = (summary.loanBalance || 0) > 0;
@@ -3859,7 +3859,7 @@ const RichVineReports = (() => {
         <div class="sig-box">
           <div class="sig-line"></div>
           <div style="font-weight:700;font-size:12px">Bursar / Accounts Officer</div>
-          <div style="font-size:10.5px;color:#64748b">DIVINE LIGHT SCHOOL Treasury</div>
+          <div style="font-size:10.5px;color:#64748b">JAC MARY GROUP OF SCHOOL Treasury</div>
         </div>
       </div>
 
@@ -3904,11 +3904,11 @@ const RichVineReports = (() => {
       ? window.BURSARIQ_CONFIG
       : dbConfig;
 
-    var schoolName = cfg.schoolName || 'DIVINE LIGHT SCHOOL';
+    var schoolName = cfg.schoolName || 'JAC MARY GROUP OF SCHOOL';
     var motto       = cfg.motto       || 'Soaring High';
     var address     = cfg.address     || '5-7 Olukayode Street, Imoro, Ogijo, Ogun State';
     var phone       = cfg.phone       || '09053126809';
-    var email = cfg.contactEmail || cfg.email || 'admin@divinelightschool.edu.ng';
+    var email = cfg.contactEmail || cfg.email || 'admin@jacmaryschools.edu.ng';
     var currency    = cfg.currency    || '\u20a6';
 
     // Bank details resolution
@@ -3916,7 +3916,7 @@ const RichVineReports = (() => {
     var cfgBank = cfg.bankDetails || {};
     var bank = {
       name: optBank.name || cfgBank.name || 'Zenith Bank Plc',
-      accountName: optBank.accountName || cfgBank.accountName || 'DIVINE LIGHT SCHOOL',
+      accountName: optBank.accountName || cfgBank.accountName || 'JAC MARY GROUP OF SCHOOL',
       accountNumber: optBank.accountNumber || cfgBank.accountNumber || '1017482910'
     };
 
@@ -4005,7 +4005,7 @@ const RichVineReports = (() => {
 
       return '<div class="bill-invoice" id="invoice-' + idx + '">'
         + '<!-- Watermark Seal -->'
-        + '<div class="watermark-bg">DIVINE LIGHT SCHOOL</div>'
+        + '<div class="watermark-bg">JAC MARY GROUP OF SCHOOL</div>'
 
         + '<!-- Top School Identity -->'
         + '<div class="inv-head">'
@@ -4100,11 +4100,11 @@ const RichVineReports = (() => {
         +   '<div class="inv-sig-box">'
         +     '<div class="sig-line"></div>'
         +     '<div class="sig-title">Bursar / Accounts Officer</div>'
-        +     '<div class="sig-dept">DIVINE LIGHT SCHOOL Treasury</div>'
+        +     '<div class="sig-dept">JAC MARY GROUP OF SCHOOL Treasury</div>'
         +   '</div>'
         +   '<div class="inv-stamp-box">'
         +     '<div class="stamp-circular">'
-        +       '<div class="stamp-txt-top">DIVINE LIGHT SCHOOL</div>'
+        +       '<div class="stamp-txt-top">JAC MARY GROUP OF SCHOOL</div>'
         +       '<div class="stamp-seal-badge">BURSARY<br>SEAL</div>'
         +       '<div class="stamp-txt-btm">TREASURY DEPT</div>'
         +     '</div>'
@@ -4590,7 +4590,7 @@ const RichVineReports = (() => {
 
       + '<div class="no-print-bar">'
       +   '<div>'
-      +     '<b style="font-size:14px;color:#2dd4bf">\uD83D\uDCCB DIVINE LIGHT SCHOOL &bull; Official School Fees Bills &amp; Invoices</b>'
+      +     '<b style="font-size:14px;color:#2dd4bf">\uD83D\uDCCB JAC MARY GROUP OF SCHOOL &bull; Official School Fees Bills &amp; Invoices</b>'
       +     '<div style="font-size:11.5px;color:#94a3b8;margin-top:2px">Term: ' + termLabel + ' &nbsp;|&nbsp; ' + totalBills + ' learner(s) on ' + totalPages + ' A4 page(s) (4 per page)</div>'
       +   '</div>'
       +   '<div style="display:flex;gap:10px;align-items:center">'
@@ -4618,7 +4618,7 @@ const RichVineReports = (() => {
     var config   = RichVineDB.getConfig();
     var balInfo  = student ? RichVineDB.getTutorialStudentBalance(student.id) : null;
     var fmt = function(n){return Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});};
-    var cur = config.currency||'\u20a6'; var sName=config.schoolName||'DIVINE LIGHT SCHOOL';
+    var cur = config.currency||'\u20a6'; var sName=config.schoolName||'JAC MARY GROUP OF SCHOOL';
     var pDate = payment.date ? new Date(payment.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}) : new Date().toLocaleDateString('en-GB');
     var purposeText = payment.categoryName||'Tutorial Fee';
     if (payment.monthLabel) purposeText += ' &bull; '+payment.monthLabel;
@@ -4688,7 +4688,7 @@ const RichVineReports = (() => {
       +'<div class="sb"><div style="font-size:11px;color:#64748b">Balance Due</div><div style="font-size:16px;font-weight:800;color:'+(balInfo.totalMonthlyDue>0?'#dc2626':'#16a34a')+';margin-top:4px">'+cur+fmt(balInfo.totalMonthlyDue)+'</div></div></div>'
       +'<h4 style="margin:20px 0 8px;font-size:13px;font-weight:800">Transaction History</h4>'
       +(payments.length?'<table><thead><tr><th>#</th><th>Receipt No</th><th>Date</th><th>Category</th><th>Month</th><th>Method</th><th style="text-align:right">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p style="color:#64748b;font-style:italic">No payments recorded yet.</p>')
-      +'<div style="margin-top:35px;border-top:1px solid #e2e8f0;padding-top:10px;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8"><div>Powered by BursarIQ &bull; DIVINE LIGHT SCHOOL</div><div>Every naira accounted for.</div></div>'
+      +'<div style="margin-top:35px;border-top:1px solid #e2e8f0;padding-top:10px;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8"><div>Powered by BursarIQ &bull; JAC MARY GROUP OF SCHOOL</div><div>Every naira accounted for.</div></div>'
       +'</body></html>';
     printHtmlDocument(html, 'Tutorial Statement \u2014 '+student.firstName+' '+student.lastName);
   }
