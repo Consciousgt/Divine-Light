@@ -2,8 +2,8 @@ rules_version = '2';
 
 // ===============================================================
 // BursarIQ - Cloud Firestore Security Rules v6
-// Firebase Project: bursariq
-// Institution: DE PORTAL SCHOOLS, OGIJO
+// Firebase Project: divine-light-c53a7
+// Institution: JAC MARY GROUP OF SCHOOL
 // Academic Session: 2026/2027
 // Last Updated: 2026-11-26
 // Changelog v6:
@@ -61,7 +61,7 @@ service cloud.firestore {
         (request.auth.token.keys().hasAny(['admin']) && request.auth.token.admin == true) ||
         (request.auth.token.keys().hasAny(['email']) && (
           request.auth.token.email.matches(".*@bursariq\\.com$") ||
-          request.auth.token.email.matches(".*@deportalschools\\.edu\\.ng$")
+          request.auth.token.email.matches(".*@jacmaryschools\\.edu\\.ng$")
         ))
       );
     }
@@ -126,6 +126,9 @@ service cloud.firestore {
         (!('arrears' in data) || (data.arrears is number && data.arrears >= 0)) &&
         (!('termFee' in data) || (data.termFee is number && data.termFee >= 0)) &&
         (!('section' in data) || data.section in ['primary', 'junior', 'senior']) &&
+        (!('learnerType' in data) || data.learnerType in ['New', 'Regular']) &&
+        validOptionalString('enrolledTerm', 0, 30) &&
+        validOptionalString('enrolledSession', 0, 30) &&
         validOptionalString('clearanceStatus', 0, 50) &&
         validOptionalString('clearanceDate', 0, 50) &&
         validOptionalString('examPassId', 0, 50) &&

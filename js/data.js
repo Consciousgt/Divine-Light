@@ -228,27 +228,25 @@ const DEFAULT_DATA = {
   classes: ALL_CLASSES,
 
   feeCategories: [
-    // ── Core Learner Fees (New & Regular) ──
-    { id: "school_fees", name: "Tuition / School Fees", group: "core", hasMeta: false },
+    // ── Core School Bills (Compulsory & Role-Based) ──
+    { id: "school_fees", name: "Tuition Fees (Compulsory)", group: "core", hasMeta: false },
     { id: "daycare_fee", name: "Day Care / Creche Monthly Fee", group: "core", hasMeta: true, metaType: "daycare", forClass: null, daycare: true },
-    { id: "admission_form", name: "Admission Form (New Learner)", group: "core", hasMeta: false },
-    { id: "entrance_exam_fee", name: "Exam Fee (New Learner)", group: "core", hasMeta: false },
-    { id: "lin_fee", name: "LIN (Learner ID Number) Fee", group: "core", hasMeta: false },
-    { id: "report_fee", name: "Report Fee (New Learner)", group: "core", hasMeta: false },
-    { id: "development_levy", name: "Development Levy (New Learner)", group: "core", hasMeta: false },
-    { id: "portal_fee", name: "Portal Fee", group: "core", hasMeta: false },
-    { id: "caution_fee", name: "Caution Fee", group: "core", hasMeta: false },
+    { id: "application_form", name: "Application Form (Compulsory - New Learner)", group: "core", hasMeta: false },
+    { id: "exam_fee", name: "Examination Fees (Compulsory - New & Regular)", group: "core", hasMeta: false },
+    { id: "pta_fee", name: "P.T.A (Compulsory)", group: "core", hasMeta: false },
+    { id: "lesson_fee", name: "Lesson (Compulsory)", group: "core", hasMeta: false },
+    { id: "medical_fee", name: "Medical (Compulsory)", group: "core", hasMeta: false },
+    { id: "tie", name: "TIE (Compulsory - New / Optional - Regular)", group: "core", hasMeta: false },
+    { id: "uniform", name: "School Uniform (Compulsory - New / Optional - Regular)", group: "core", hasMeta: false },
+    { id: "practical", name: "Practical (Compulsory - Science / Optional - Others)", group: "core", hasMeta: false },
 
-    // ── Wears, Events, Books & General ──
-    { id: "tuesday_wear", name: "Tuesday Wear", group: "wear_event", hasMeta: false },
-    { id: "friday_wear", name: "Friday Wear", group: "wear_event", hasMeta: false },
-    { id: "uniform", name: "School Uniform", group: "wear_event", hasMeta: false },
-    { id: "sport", name: "Sport Wear", group: "wear_event", hasMeta: true, metaType: "sport" },
-    { id: "end_of_year_party", name: "End of Year Party", group: "wear_event", hasMeta: false },
-    { id: "exercise_books", name: "Exercise Books", group: "wear_event", hasMeta: true, metaType: "exercise_books" },
-    { id: "stationery", name: "Stationery (Pencil, Biro, Books, etc.)", group: "wear_event", hasMeta: true, metaType: "stationery" },
-    { id: "textbook", name: "Textbooks", group: "wear_event", hasMeta: true, metaType: "textbook" },
-    { id: "misc_1", name: "Miscellaneous (PTA / Other)", group: "wear_event", hasMeta: false },
+    // ── Optional Bills, Books & Events ──
+    { id: "phonics", name: "Phonics (Optional)", group: "wear_event", hasMeta: false },
+    { id: "id_card", name: "I.D Card (Optional)", group: "wear_event", hasMeta: false },
+    { id: "textbook", name: "Textbooks (Optional)", group: "wear_event", hasMeta: true, metaType: "textbook" },
+    { id: "excursion", name: "Excursion (Optional)", group: "wear_event", hasMeta: false },
+    { id: "party", name: "Party (Optional)", group: "wear_event", hasMeta: false },
+    { id: "ca_dossier", name: "C.A Dossier (Optional - Primary Only)", group: "wear_event", hasMeta: false, forClass: "Primary" },
 
     // ── Primary 5 / 6 Common Entrance & Graduation ──
     { id: "pry_common_entrance", name: "Primary Common Entrance Fee", hasMeta: false, forClass: "Primary 5_6" },
@@ -507,8 +505,28 @@ class RichVineDB {
       }
       data.config.adminContact = "09053126809";
 
-      if (!data.feeCategories || !data.feeCategories.some(c => c.id === "tuesday_wear") || !data.feeCategories.some(c => c.id === "caution_fee")) {
+      if (!data.feeCategories || !data.feeCategories.some(c => c.id === "application_form") || !data.feeCategories.some(c => c.id === "ca_dossier") || !data.feeCategories.some(c => c.id === "medical_fee")) {
         data.feeCategories = DEFAULT_DATA.feeCategories;
+      }
+
+      // Auto-transition New learners enrolled in a previous term/session to Regular
+      const activeTerm = data.config?.currentTerm || "1st Term";
+      const activeSession = data.config?.currentSession || "2026/2027";
+      if (Array.isArray(data.students) && data.students.length > 0) {
+        let rolledOver = false;
+        const nowIso = new Date().toISOString();
+        data.students.forEach(s => {
+          if (s && s.learnerType === "New" && s.enrolledTerm && s.enrolledSession &&
+              (s.enrolledTerm !== activeTerm || s.enrolledSession !== activeSession)) {
+            s.learnerType = "Regular";
+            s.updatedAt = nowIso;
+            s._pendingUpload = true;
+            rolledOver = true;
+          }
+        });
+        if (rolledOver) {
+          try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch (_) {}
+        }
       }
 
       this._cache = data;
@@ -569,8 +587,10 @@ class RichVineDB {
     const isJSS3 = /jss\s*3/i.test(className);
     const isPry5or6 = /primary\s*[56]|pry\s*[56]/i.test(className);
     const isPry6 = /primary\s*6|pry\s*6/i.test(className);
+    const isPrimary = getSectionByClass(className)?.id === "primary";
     return all.filter(c => {
       if (!c.forClass) return true;
+      if (c.forClass === "Primary") return isPrimary;
       if (c.forClass === "SSS 3") return isSS3;
       if (c.forClass === "JSS 3") return isJSS3;
       if (c.forClass === "Primary 5_6") return isPry5or6;
@@ -722,23 +742,30 @@ class RichVineDB {
   }
 
   // ── Outstanding Balance Calculator for a Student ────────────────────────
-  static getCompulsoryFeeRules(learnerType = "Regular") {
+  static getCompulsoryFeeRules(learnerType = "Regular", studentClass = "", student = null) {
     const type = String(learnerType || "Regular").toLowerCase() === "new" ? "New" : "Regular";
+    const cls = String(studentClass || student?.currentClass || "");
+    const isScience = /science/i.test(cls) || /science/i.test(String(student?.department || ""));
     const labels = {
-      tuition: "Tuition",
-      admission_form: "Form",
-      entrance_exam_fee: "Exam Fee",
-      lin_fee: "LIN",
-      report_fee: "Report Fee",
-      development_levy: "Development Levy",
-      portal_fee: "Portal",
-      caution_fee: "Caution Fee"
+      tuition: "Tuition Fees",
+      application_form: "Application Form",
+      exam_fee: "Examination Fees",
+      pta_fee: "P.T.A",
+      tie: "TIE",
+      practical: "Practical",
+      uniform: "School Uniform",
+      lesson_fee: "Lesson",
+      medical_fee: "Medical"
     };
     const requiredIds = type === "New"
-      ? ["tuition", "admission_form", "entrance_exam_fee", "lin_fee", "report_fee", "development_levy"]
-      : ["tuition", "lin_fee", "portal_fee", "caution_fee"];
+      ? ["tuition", "application_form", "exam_fee", "pta_fee", "tie", "uniform", "lesson_fee", "medical_fee"]
+      : ["tuition", "exam_fee", "pta_fee", "lesson_fee", "medical_fee"];
+    if (isScience) {
+      requiredIds.push("practical");
+    }
     return {
       learnerType: type,
+      isScience,
       requiredIds,
       requiredFees: requiredIds.map(id => ({ id, label: labels[id] || id }))
     };
@@ -747,7 +774,7 @@ class RichVineDB {
   static getStudentCompulsoryFeeStatus(studentId) {
     const student = this.getStudentById(studentId);
     if (!student) return null;
-    const rules = this.getCompulsoryFeeRules(student.learnerType || "Regular");
+    const rules = this.getCompulsoryFeeRules(student.learnerType || "Regular", student.currentClass || "", student);
     const payments = this.getPayments({ studentId });
     const paidCats = new Set();
 
@@ -780,13 +807,20 @@ class RichVineDB {
       : (parse(student.arrears) + arrearsPaid);
     const tuitionCleared = (Math.max(0, openingArrears - arrearsPaid) <= 0) && (Math.max(0, termFee - termPaid) <= 0);
 
+    const hasFeePaid = (id) => {
+      if (id === "tuition") return (tuitionCleared || paidCats.has("school_fees") || paidCats.has("daycare_fee")) && tuitionCleared;
+      if (id === "application_form") return paidCats.has("application_form") || paidCats.has("admission_form");
+      if (id === "exam_fee") return paidCats.has("exam_fee") || paidCats.has("entrance_exam_fee");
+      if (id === "pta_fee") return paidCats.has("pta_fee") || paidCats.has("misc_1");
+      if (id === "lesson_fee") return paidCats.has("lesson_fee") || paidCats.has("lessons_fee") || paidCats.has("bece_lesson_fee");
+      if (id === "practical") return paidCats.has("practical") || paidCats.has("practical_fee");
+      return paidCats.has(id);
+    };
+
     const unpaidFees = [];
     const paidFeeIds = [];
     rules.requiredFees.forEach(rf => {
-      const isPaid = rf.id === "tuition"
-        ? (tuitionCleared || paidCats.has("school_fees") || paidCats.has("daycare_fee")) && tuitionCleared
-        : paidCats.has(rf.id);
-      if (isPaid) paidFeeIds.push(rf.id);
+      if (hasFeePaid(rf.id)) paidFeeIds.push(rf.id);
       else unpaidFees.push(rf);
     });
 
@@ -1141,6 +1175,8 @@ class RichVineDB {
     student.address = student.address || "";
     student.gender = student.gender || "Male";
     student.learnerType = student.learnerType === "New" ? "New" : "Regular";
+    student.enrolledTerm = student.enrolledTerm || db.config?.currentTerm || "1st Term";
+    student.enrolledSession = student.enrolledSession || db.config?.currentSession || "2026/2027";
     student.status = student.status || "Active";
     const initialPaid = Number(student.initialPaid) || 0;
     const initialPaymentDate = student.initialPaymentDate || student.enrolledDate || new Date().toISOString().split("T")[0];
@@ -3515,8 +3551,41 @@ RichVineDB.getConfig = function() {
 
 RichVineDB.saveConfig = function(newConfig) {
   const data = RichVineDB.get();
+  const prevTerm = data.config?.currentTerm || "1st Term";
+  const prevSession = data.config?.currentSession || "2026/2027";
   data.config = Object.assign({}, data.config || {}, newConfig);
+  const nextTerm = data.config.currentTerm || prevTerm;
+  const nextSession = data.config.currentSession || prevSession;
+
+  // When moving to a new term or session, New students enrolled in prior term/session become Regular
+  const termOrSessionChanged = (nextTerm !== prevTerm) || (nextSession !== prevSession);
+  const promotedStudents = [];
+  if (termOrSessionChanged && Array.isArray(data.students)) {
+    const nowIso = new Date().toISOString();
+    data.students.forEach(s => {
+      if (s && s.learnerType === "New" && (s.enrolledTerm !== nextTerm || s.enrolledSession !== nextSession)) {
+        s.learnerType = "Regular";
+        s.updatedAt = nowIso;
+        s._pendingUpload = true;
+        promotedStudents.push(s);
+      }
+    });
+    if (promotedStudents.length > 0) {
+      data.auditLogs = data.auditLogs || [];
+      data.auditLogs.unshift(RichVineDB._buildLog(
+        "LEARNER_TERM_ROLLOVER",
+        `Moved ${promotedStudents.length} New learner(s) to Regular status on transition to ${nextSession} (${nextTerm})`
+      ));
+    }
+  }
+
   RichVineDB.save(data);
+
+  if (promotedStudents.length > 0 && typeof window !== "undefined" && window.RichVineFirebase?.uploadStudent) {
+    promotedStudents.forEach(s => {
+      try { window.RichVineFirebase.uploadStudent(s); } catch (_) {}
+    });
+  }
 
   try {
     if (typeof localStorage !== "undefined") {

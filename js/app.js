@@ -2207,8 +2207,8 @@ const RichVineApp = (() => {
     if (!typeEl || !hintEl) return;
     const isNew = typeEl.value === "New";
     hintEl.textContent = isNew
-      ? "Compulsory: Tuition, Form, Exam Fee, LIN, Report Fee, Development Levy"
-      : "Compulsory: Tuition, LIN, Portal, Caution Fee";
+      ? "Compulsory: Tuition Fees, Application Form, Examination Fees, P.T.A, TIE, School Uniform, Lesson, Medical (+ Practical for Science)"
+      : "Compulsory: Tuition Fees, Examination Fees, P.T.A, Lesson, Medical (+ Practical for Science)";
   }
 
   function toggleFullyPaid(checkbox) {
@@ -2308,7 +2308,7 @@ const RichVineApp = (() => {
     const cats = RichVineDB.getFeeCategories(studentClass);
     let html = `<option value="">— Select Fee Category —</option>`;
     const coreCats      = cats.filter(c => !c.forClass && c.group === "core");
-    const wearEventCats = cats.filter(c => !c.forClass && c.group !== "core");
+    const wearEventCats = cats.filter(c => (!c.forClass || c.forClass === "Primary") && c.group !== "core");
     const pryCats       = cats.filter(c => c.forClass === "Primary 5_6" || c.forClass === "Primary 6");
     const jss3Cats      = cats.filter(c => c.forClass === "JSS 3");
     const ss3Cats       = cats.filter(c => c.forClass === "SSS 3");
@@ -3484,6 +3484,11 @@ const RichVineApp = (() => {
     };
     if (!fields.firstName || !fields.lastName || !fields.currentClass) {
       return showAlert('First name, last name, and class are required.');
+    }
+    if (fields.learnerType === 'New') {
+      const cfg = RichVineDB.getConfig ? RichVineDB.getConfig() : {};
+      fields.enrolledTerm = cfg.currentTerm || '1st Term';
+      fields.enrolledSession = cfg.currentSession || '2026/2027';
     }
     RichVineDB.updateStudent(id, fields);
     closeModal('modal-edit-student');
