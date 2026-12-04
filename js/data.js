@@ -236,11 +236,12 @@ const DEFAULT_DATA = {
     { id: "pta_fee", name: "P.T.A (Compulsory)", group: "core", hasMeta: false },
     { id: "lesson_fee", name: "Lesson (Compulsory)", group: "core", hasMeta: false },
     { id: "medical_fee", name: "Medical (Compulsory)", group: "core", hasMeta: false },
-    { id: "tie", name: "TIE (Compulsory - New / Optional - Regular)", group: "core", hasMeta: false },
     { id: "uniform", name: "School Uniform (Compulsory - New / Optional - Regular)", group: "core", hasMeta: false },
     { id: "practical", name: "Practical (Compulsory - Science / Optional - Others)", group: "core", hasMeta: false },
 
     // ── Optional Bills, Books & Events ──
+    { id: "tie", name: "TIE (Optional)", group: "wear_event", hasMeta: false },
+    { id: "sport", name: "Sport Wear (Optional)", group: "wear_event", hasMeta: true, metaType: "sport" },
     { id: "phonics", name: "Phonics (Optional)", group: "wear_event", hasMeta: false },
     { id: "id_card", name: "I.D Card (Optional)", group: "wear_event", hasMeta: false },
     { id: "textbook", name: "Textbooks (Optional)", group: "wear_event", hasMeta: true, metaType: "textbook" },
@@ -248,25 +249,26 @@ const DEFAULT_DATA = {
     { id: "party", name: "Party (Optional)", group: "wear_event", hasMeta: false },
     { id: "ca_dossier", name: "C.A Dossier (Optional - Primary Only)", group: "wear_event", hasMeta: false, forClass: "Primary" },
 
-    // ── Primary 5 / 6 Common Entrance & Graduation ──
+    // ── Basic 5 / Primary 5-6 External Exam & Graduation ──
+    { id: "flsc_exam", name: "Basic 5 External Exam (FLSC)", hasMeta: false, forClass: "Primary 5_6" },
     { id: "pry_common_entrance", name: "Primary Common Entrance Fee", hasMeta: false, forClass: "Primary 5_6" },
     { id: "pry6_graduation", name: "Primary 6 Graduation Fee", hasMeta: false, forClass: "Primary 6" },
 
     // ── JSS 3 BECE & Graduation ──
-    { id: "bece_fee", name: "JSS 3 BECE Examination Fee", hasMeta: false, forClass: "JSS 3" },
+    { id: "bece_fee", name: "JSS 3 BECE (Junior WAEC)", hasMeta: false, forClass: "JSS 3" },
     { id: "bece_lesson_fee", name: "JSS 3 BECE Lesson Fee", hasMeta: false, forClass: "JSS 3" },
     { id: "jss3_graduation", name: "JSS 3 Graduation Fee", hasMeta: false, forClass: "JSS 3" },
 
     // ── SSS 3 WAEC/NECO & Graduation ──
     { id: "ss3_graduation", name: "SSS 3 Graduation Fee", hasMeta: false, forClass: "SSS 3" },
     { id: "waec_fee", name: "WAEC Examination Fee", defaultAmount: 65000, hasMeta: false, forClass: "SSS 3" },
-    { id: "neco_fee", name: "NECO Examination Fee", defaultAmount: 60000, hasMeta: false, forClass: "SSS 3" },
+    { id: "neco_fee", name: "NECO Examination Fee (Optional)", defaultAmount: 60000, hasMeta: false, forClass: "SSS 3" },
     { id: "waec_logistics", name: "WAEC Logistics Fee", defaultAmount: 20000, hasMeta: false, forClass: "SSS 3" },
     { id: "neco_logistics", name: "NECO Logistics Fee", defaultAmount: 20000, hasMeta: false, forClass: "SSS 3" },
     { id: "waec_id_card", name: "WAEC ID Card Fee", defaultAmount: 4000, hasMeta: false, forClass: "SSS 3" },
     { id: "neco_id_card", name: "NECO ID Card Fee", defaultAmount: 4000, hasMeta: false, forClass: "SSS 3" },
     { id: "lessons_fee", name: "Morning & Afternoon Extension Lesson Fee", defaultAmount: 25000, hasMeta: false, forClass: "SSS 3" },
-    { id: "mock_exams_fee", name: "3 Mock Exams Fee", defaultAmount: 10000, hasMeta: false, forClass: "SSS 3" },
+    { id: "mock_exams_fee", name: "Mock Exam (2nd Term)", defaultAmount: 10000, hasMeta: false, forClass: "SSS 3" },
     { id: "practical_fee", name: "BOTH WAEC & NECO Practical Fee", defaultAmount: 10000, hasMeta: false, forClass: "SSS 3" },
     { id: "camping_fee", name: "Monthly Intensive Camping Fee", hasMeta: false, forClass: "SSS 3" },
     { id: "other_special_fee", name: "Other SS3 Special / Optional Fees", hasMeta: true, metaType: "other_special", forClass: "SSS 3" }
@@ -505,7 +507,7 @@ class RichVineDB {
       }
       data.config.adminContact = "09053126809";
 
-      if (!data.feeCategories || !data.feeCategories.some(c => c.id === "application_form") || !data.feeCategories.some(c => c.id === "ca_dossier") || !data.feeCategories.some(c => c.id === "medical_fee")) {
+      if (!data.feeCategories || !data.feeCategories.some(c => c.id === "application_form") || !data.feeCategories.some(c => c.id === "ca_dossier") || !data.feeCategories.some(c => c.id === "flsc_exam") || !data.feeCategories.some(c => c.id === "sport")) {
         data.feeCategories = DEFAULT_DATA.feeCategories;
       }
 
@@ -583,10 +585,10 @@ class RichVineDB {
   static getFeeCategories(className = "") {
     const all = this.get().feeCategories;
     if (!className) return all;
-    const isSS3 = /sss\s*3|ss\s*3/i.test(className);
-    const isJSS3 = /jss\s*3/i.test(className);
-    const isPry5or6 = /primary\s*[56]|pry\s*[56]/i.test(className);
-    const isPry6 = /primary\s*6|pry\s*6/i.test(className);
+    const isSS3 = /\bsss\s*3|\bss\s*3/i.test(className);
+    const isJSS3 = /\bjss\s*3/i.test(className);
+    const isPry5or6 = /primary\s*[56]|pry\s*[56]|basic\s*[56]/i.test(className);
+    const isPry6 = /primary\s*6|pry\s*6|basic\s*6/i.test(className);
     const isPrimary = getSectionByClass(className)?.id === "primary";
     return all.filter(c => {
       if (!c.forClass) return true;
@@ -742,26 +744,38 @@ class RichVineDB {
   }
 
   // ── Outstanding Balance Calculator for a Student ────────────────────────
-  static getCompulsoryFeeRules(learnerType = "Regular", studentClass = "", student = null) {
+  static getCompulsoryFeeRules(learnerType = "Regular", studentClass = "", student = null, currentTerm = "") {
     const type = String(learnerType || "Regular").toLowerCase() === "new" ? "New" : "Regular";
     const cls = String(studentClass || student?.currentClass || "");
+    const term = String(currentTerm || (typeof this.getConfig === "function" ? this.getConfig()?.currentTerm : "") || "");
     const isScience = /science/i.test(cls) || /science/i.test(String(student?.department || ""));
+    const isBasic5 = /\bprimary\s*5|\bpry\s*5|\bbasic\s*5/i.test(cls);
+    const isJSS3 = /\bjss\s*3/i.test(cls);
+    const isSS3 = /\bsss\s*3|\bss\s*3/i.test(cls);
+    const isSecondTerm = /2nd\s*term|second\s*term/i.test(term);
     const labels = {
       tuition: "Tuition Fees",
       application_form: "Application Form",
       exam_fee: "Examination Fees",
       pta_fee: "P.T.A",
-      tie: "TIE",
       practical: "Practical",
       uniform: "School Uniform",
       lesson_fee: "Lesson",
-      medical_fee: "Medical"
+      medical_fee: "Medical",
+      flsc_exam: "FLSC (Basic 5 External Exam)",
+      bece_fee: "BECE (Junior WAEC)",
+      waec_fee: "WAEC Examination Fee",
+      mock_exams_fee: "Mock Exam (2nd Term)"
     };
     const requiredIds = type === "New"
-      ? ["tuition", "application_form", "exam_fee", "pta_fee", "tie", "uniform", "lesson_fee", "medical_fee"]
+      ? ["tuition", "application_form", "exam_fee", "pta_fee", "uniform", "lesson_fee", "medical_fee"]
       : ["tuition", "exam_fee", "pta_fee", "lesson_fee", "medical_fee"];
-    if (isScience) {
-      requiredIds.push("practical");
+    if (isScience) requiredIds.push("practical");
+    if (isBasic5) requiredIds.push("flsc_exam");
+    if (isJSS3) requiredIds.push("bece_fee");
+    if (isSS3) {
+      requiredIds.push("waec_fee");
+      if (isSecondTerm) requiredIds.push("mock_exams_fee");
     }
     return {
       learnerType: type,
@@ -814,6 +828,9 @@ class RichVineDB {
       if (id === "pta_fee") return paidCats.has("pta_fee") || paidCats.has("misc_1");
       if (id === "lesson_fee") return paidCats.has("lesson_fee") || paidCats.has("lessons_fee") || paidCats.has("bece_lesson_fee");
       if (id === "practical") return paidCats.has("practical") || paidCats.has("practical_fee");
+      if (id === "flsc_exam") return paidCats.has("flsc_exam") || paidCats.has("pry_common_entrance");
+      if (id === "bece_fee") return paidCats.has("bece_fee") || paidCats.has("bece_exam_fee");
+      if (id === "waec_fee") return paidCats.has("waec_fee") || paidCats.has("waec_exam_fee");
       return paidCats.has(id);
     };
 

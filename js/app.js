@@ -2207,8 +2207,8 @@ const RichVineApp = (() => {
     if (!typeEl || !hintEl) return;
     const isNew = typeEl.value === "New";
     hintEl.textContent = isNew
-      ? "Compulsory: Tuition Fees, Application Form, Examination Fees, P.T.A, TIE, School Uniform, Lesson, Medical (+ Practical for Science)"
-      : "Compulsory: Tuition Fees, Examination Fees, P.T.A, Lesson, Medical (+ Practical for Science)";
+      ? "Compulsory: Tuition Fees, Application Form, Examination Fees, P.T.A, School Uniform, Lesson, Medical (+ Practical for Science; FLSC/BECE/WAEC for exam classes)"
+      : "Compulsory: Tuition Fees, Examination Fees, P.T.A, Lesson, Medical (+ Practical for Science; FLSC/BECE/WAEC for exam classes)";
   }
 
   function toggleFullyPaid(checkbox) {
