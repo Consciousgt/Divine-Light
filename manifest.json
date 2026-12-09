@@ -1,22 +1,31 @@
 {
-  "name": "JAC MARY Group of School Portal",
-  "short_name": "JAC MARY",
-  "description": "JAC MARY Group of School Institutional Operating System — Integrated Bursary, Attendance, Examination Broadsheets, and CBT Platform powered by BursarIQ",
+  "name": "JAC MARY Bursary & Accounting",
+  "short_name": "JAC MARY Fin",
+  "description": "JAC MARY Group of School — Financial, Accounting, Bookkeeping & Inventory Web App powered by BursarIQ",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0284c7",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%200%20100%20100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230284c7%22/><text y=%2268%22 x=%2250%22 text-anchor=%22middle%22 font-size=%2255%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22>JMGS</text></svg>",
+      "src": "assets/images/bursariq-logo.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%200%20100%20100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230284c7%22/><text y=%2268%22 x=%2250%22 text-anchor=%22middle%22 font-size=%2255%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22>JMGS</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%200%20100%20100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230284c7%22/><text y=%2268%22 x=%2250%22 text-anchor=%22middle%22 font-size=%2238%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22>JMGS</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%200%20100%20100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230284c7%22/><text y=%2268%22 x=%2250%22 text-anchor=%22middle%22 font-size=%2238%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22>JMGS</text></svg>",
       "sizes": "512x512",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

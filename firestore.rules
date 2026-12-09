@@ -1,11 +1,14 @@
 rules_version = '2';
 
 // ===============================================================
-// BursarIQ - Cloud Firestore Security Rules v6
+// BursarIQ - Cloud Firestore Security Rules v7
+// Application: JAC MARY Group of School Financial, Accounting & Inventory Web App
 // Firebase Project: divine-light-c53a7
 // Institution: JAC MARY GROUP OF SCHOOL
 // Academic Session: 2026/2027
-// Last Updated: 2026-11-26
+// Last Updated: 2026-12-09
+// Changelog v7:
+//   - Updated `students` validator (`isValidStudent`) to support optional `compulsoryFees` (map) and `financialHistory` (list) for term/session rollover and permanent learner financial archives (regardless of Withdrawn/Graduated status)
 // Changelog v6:
 //   - Added collection 19: cbtAssessments (CBT assessment definitions, question banks & schedules)
 //   - Enabled updates on cbtSubmissions for theory grading & broadsheet sync; updated CBT submission validator for theory-only tests and Primary/JSS/SSS classes
@@ -130,6 +133,7 @@ service cloud.firestore {
         validOptionalString('enrolledTerm', 0, 30) &&
         validOptionalString('enrolledSession', 0, 30) &&
         (!('compulsoryFees' in data) || data.compulsoryFees is map) &&
+        (!('financialHistory' in data) || data.financialHistory is list) &&
         validOptionalString('clearanceStatus', 0, 50) &&
         validOptionalString('clearanceDate', 0, 50) &&
         validOptionalString('examPassId', 0, 50) &&

@@ -145,13 +145,96 @@ class RichVineAuth {
   }
 
   static isSuperAdmin() {
-    const u = this.getCurrentUser();
-    return Boolean(u && (String(u.username || "").toLowerCase() === "admin" || u.role === "Super Administrator"));
+    return this.getRoleKey() === "admin";
   }
 
   static isBursar() {
-    const u = this.getCurrentUser();
-    return Boolean(u && String(u.username || "").toLowerCase() === "bursar");
+    return this.getRoleKey() === "bursar";
+  }
+
+  static isRecords() {
+    return this.getRoleKey() === "records";
+  }
+
+  static getRoleKey(user = null) {
+    const u = user || this.getCurrentUser();
+    if (!u) return "admin";
+    const uname = String(u.username || "").trim().toLowerCase();
+    const role = String(u.role || "").trim().toLowerCase();
+    if (uname === "admin" || role.includes("super admin")) return "admin";
+    if (uname === "bursar" || role.includes("bursar")) return "bursar";
+    if (uname === "records" || role.includes("record")) return "records";
+    return "bursar";
+  }
+
+  static getPermissions(user = null) {
+    const key = this.getRoleKey(user);
+    if (key === "admin") {
+      return {
+        roleKey: "admin",
+        roleLabel: "Super Administrator",
+        viewOverview: true,
+        viewExpenses: true,
+        viewSalary: true,
+        viewStocks: true,
+        viewReports: true,
+        viewSettings: true,
+        viewClearance: true,
+        enrollStudents: true,
+        changeStudentStatus: true,
+        deleteStudents: true,
+        recordPayments: true,
+        editPayments: true,
+        deletePayments: true,
+        editFeeSheet: true,
+        runRollover: true
+      };
+    }
+    if (key === "bursar") {
+      return {
+        roleKey: "bursar",
+        roleLabel: "Chief Bursary Officer",
+        viewOverview: true,
+        viewExpenses: true,
+        viewSalary: true,
+        viewStocks: true,
+        viewReports: true,
+        viewSettings: false,
+        viewClearance: true,
+        enrollStudents: true,
+        changeStudentStatus: true,
+        deleteStudents: false,
+        recordPayments: true,
+        editPayments: true,
+        deletePayments: false,
+        editFeeSheet: true,
+        runRollover: false
+      };
+    }
+    return {
+      roleKey: "records",
+      roleLabel: "Records & Billing Clerk",
+      viewOverview: false,
+      viewExpenses: false,
+      viewSalary: false,
+      viewStocks: true,
+      viewReports: false,
+      viewSettings: false,
+      viewClearance: true,
+      enrollStudents: true,
+      changeStudentStatus: true,
+      deleteStudents: false,
+      recordPayments: true,
+      editPayments: false,
+      deletePayments: false,
+      editFeeSheet: false,
+      runRollover: false
+    };
+  }
+
+  static can(perm, user = null) {
+    const perms = this.getPermissions(user);
+    return Boolean(perms && perms[perm]);
   }
 
   static resetSuperAdminPassword(recoveryKey, newPassword) {

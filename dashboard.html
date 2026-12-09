@@ -7,13 +7,15 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="JAC MARY Group of School">
+  <meta name="apple-mobile-web-app-title" content="JAC MARY Fin">
   <meta name="theme-color" content="#0f172a">
   <meta name="format-detection" content="telephone=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>JAC MARY Group of School &mdash; Admin Portal | Powered by BursarIQ</title>
+  <title>JAC MARY Group of School &mdash; Bursary &amp; Accounting Web App | Powered by BursarIQ</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/images/bursariq-logo.png">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1158,6 +1160,63 @@
       }
     }
 
+    /* ════ Cross-Platform PWA Responsiveness (Desktop / Tablet / iOS / Android) ════ */
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body { overscroll-behavior-y: contain; }
+    html, body, #main { max-width: 100%; overflow-x: hidden; }
+    @media (max-width: 1024px) {
+      .dashboard-panels-grid,
+      .ov-split-grid {
+        grid-template-columns: 1fr !important;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+      .stat-card {
+        min-width: 0;
+        overflow: hidden;
+      }
+      .stat-card > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .panel {
+        max-width: 100%;
+        min-width: 0;
+      }
+      #header {
+        max-width: 100vw;
+        box-sizing: border-box;
+        flex-wrap: wrap !important;
+        height: auto !important;
+        min-height: var(--header-h) !important;
+        padding: 8px 14px !important;
+        gap: 8px !important;
+      }
+      #main {
+        margin-top: 76px !important;
+      }
+    }
+    @media (max-width: 768px) {
+      body {
+        padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #mobile-bottom-nav {
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+      }
+      #main input, #main select, #main textarea,
+      .modal input, .modal select, .modal textarea {
+        font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus while keeping header selects compact */
+      }
+      button, .btn-primary, .btn-secondary, .btn-sm {
+        min-height: 40px;
+      }
+      .btn-icon {
+        min-width: 36px;
+        min-height: 36px;
+      }
+    }
   </style>
 
 </head>
@@ -1174,38 +1233,25 @@
   <nav>
     <div class="nav-section-label">Overview</div>
     <button data-tab="dashboard" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</button>
-    <button data-tab="overview"><i class="fas fa-balance-scale"></i> Income &amp; Expenditure</button>
+    <button data-tab="overview" data-perm="viewOverview"><i class="fas fa-balance-scale"></i> Income &amp; Expenditure</button>
 
-    <div class="nav-section-label">Learners</div>
+    <div class="nav-section-label">Learners &amp; Billing</div>
     <button data-tab="learners"><i class="fas fa-user-graduate"></i> All Learners</button>
     <button data-tab="class-hub"><i class="fas fa-school"></i> Class Hub</button>
-    <button data-tab="clearance" onclick="RichVineApp.switchTab('clearance')"><i class="fas fa-id-card"></i> Clearance</button>
-    <button data-tab="cbt-assessment" onclick="RichVineApp.switchTab('cbt-assessment')"><i class="fas fa-laptop-code" style="color:#38bdf8"></i> CBT Assessment</button>
-    <a href="cbt/index.html" target="_blank" style="display:flex;align-items:center;gap:10px;padding:8px 12px;color:#f59e0b;font-size:12px;font-weight:600;border-radius:8px;text-decoration:none;"><i class="fas fa-laptop-code text-xs"></i> Open Student CBT</a>
-
-    <div class="nav-section-label">Academics & Staff</div>
-    <button data-tab="teachers" onclick="RichVineApp.switchTab('teachers')"><i class="fas fa-chalkboard-teacher" style="color:#f59e0b"></i> Teachers & Portal</button>
-    <button data-tab="attendance" onclick="RichVineApp.switchTab('attendance')"><i class="fas fa-clipboard-check" style="color:#10b981"></i> Daily Attendance</button>
-    <button data-tab="exams-records" onclick="RichVineApp.switchTab('exams-records')"><i class="fas fa-file-signature" style="color:#a855f7"></i> Exams & Records</button>
-    <a href="teacher-login.html" target="_blank" class="sidebar-portal-link" style="display:flex;align-items:center;gap:10px;padding:9px 12px;color:#34d399;font-size:12px;font-weight:700;border-radius:8px;text-decoration:none;background:rgba(16,185,129,0.1);margin:2px 0;"><i class="fas fa-chalkboard-teacher text-xs"></i> Open Teacher Portal</a>
-
-        <div class="nav-section-label">Tutorial &amp; Outreach</div>
-    <button data-tab="tutorial" onclick="RichVineApp.switchTab('tutorial')">
-      <i class="fas fa-chalkboard-teacher" style="color:#f59e0b"></i> Tutorial Classes
-      <span class="badge" style="background:#fef3c7;color:#b45309;font-size:10px;margin-left:auto;font-weight:700;padding:2px 6px">JSS3 &amp; SS3</span>
-    </button>
+    <button data-tab="clearance" data-perm="viewClearance" onclick="RichVineApp.switchTab('clearance')"><i class="fas fa-id-card"></i> Exam Clearance</button>
 
     <div class="nav-section-label">Finance &amp; Store</div>
     <button data-tab="payments"><i class="fas fa-receipt"></i> Payments</button>
-    <button data-tab="expenses"><i class="fas fa-file-invoice-dollar"></i> Expenses</button>
-    <button data-tab="salary"><i class="fas fa-money-bill-wave" style="color:#10b981"></i> Staff &amp; Salary</button>
-    <button data-tab="stocks" style="position:relative"><i class="fas fa-boxes"></i> Stock Inventory
+    <button data-tab="expenses" data-perm="viewExpenses"><i class="fas fa-file-invoice-dollar"></i> Expenses</button>
+    <button data-tab="salary" data-perm="viewSalary"><i class="fas fa-money-bill-wave" style="color:#10b981"></i> Staff &amp; Salary</button>
+    <button data-tab="stocks" data-perm="viewStocks" style="position:relative"><i class="fas fa-boxes"></i> Stock Inventory
       <span id="stock-alert-badge" style="display:none;position:absolute;top:9px;right:12px;background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;font-weight:700"></span>
     </button>
-    <button data-tab="reports"><i class="fas fa-chart-bar"></i> Reports</button>
+    <button data-tab="reports" data-perm="viewReports"><i class="fas fa-chart-bar"></i> Reports</button>
 
-    <div class="nav-section-label">System & Admin</div>
-    <button data-tab="settings" onclick="RichVineApp.switchTab('settings')"><i class="fas fa-cog" style="color:#94a3b8"></i> System Settings</button>
+    <div class="nav-section-label" data-perm="viewSettings">System &amp; Rollover</div>
+    <button type="button" data-perm="runRollover" onclick="RichVineApp.openRolloverSettings()"><i class="fas fa-exchange-alt" style="color:#38bdf8"></i> Move Term / Session</button>
+    <button data-tab="settings" data-perm="viewSettings" onclick="RichVineApp.switchTab('settings')"><i class="fas fa-cog" style="color:#94a3b8"></i> System Settings</button>
   </nav>
 
   
@@ -1230,10 +1276,10 @@
       <div class="avatar">A</div>
       <div class="user-info">
         <div class="name" id="current-user-name">Admin</div>
-        <div class="role">Administrator</div>
+        <div class="role" id="current-user-role">Administrator</div>
       </div>
     </div>
-    <button class="btn-logout btn-full" style="width:100%;padding:8px;text-align:center;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:12px" onclick="sessionStorage.clear();window.location.href='admin/index.html'">
+    <button class="btn-logout btn-full" style="width:100%;padding:8px;text-align:center;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:12px" onclick="RichVineAuth.logout()">
       <i class="fas fa-sign-out-alt"></i> Sign Out
     </button>
   </div>
@@ -1256,12 +1302,12 @@
     <span>Payments</span>
     <div class="nav-indicator"></div>
   </button>
-  <button data-tab="salary" class="mob-nav-btn" onclick="RichVineApp.switchTab('salary')">
-    <div class="mob-icon-wrap"><i class="fas fa-money-bill-wave"></i></div>
-    <span>Salary</span>
+  <button data-tab="expenses" data-perm="viewExpenses" class="mob-nav-btn" onclick="RichVineApp.switchTab('expenses')">
+    <div class="mob-icon-wrap"><i class="fas fa-file-invoice-dollar"></i></div>
+    <span>Expenses</span>
     <div class="nav-indicator"></div>
   </button>
-  <button data-tab="stocks" class="mob-nav-btn" onclick="RichVineApp.switchTab('stocks')">
+  <button data-tab="stocks" data-perm="viewStocks" class="mob-nav-btn" onclick="RichVineApp.switchTab('stocks')">
     <div class="mob-icon-wrap"><i class="fas fa-boxes"></i></div>
     <span>Stocks</span>
     <div class="nav-indicator"></div>
@@ -1276,7 +1322,24 @@
 <!-- ═══════════════ HEADER ═══════════════ -->
 <header id="header">
   <button id="sidebar-toggle"><i class="fas fa-bars"></i></button>
-  <h1 id="page-title">Bursary Management Portal</h1>
+  <h1 id="page-title">Bursary &amp; Accounting Portal</h1>
+  <span id="header-role-badge" style="background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap">Administrator</span>
+  <div style="display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:20px;padding:3px 8px">
+    <i class="fas fa-calendar-alt" style="color:var(--sky);font-size:11px"></i>
+    <select id="global-session-filter" onchange="RichVineApp.onGlobalPeriodChange()" title="View financial records from any session" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0f172a;outline:none;cursor:pointer">
+      <option value="All">All Sessions</option>
+    </select>
+    <span style="color:#cbd5e1">|</span>
+    <select id="global-term-filter" onchange="RichVineApp.onGlobalPeriodChange()" title="Filter term financial records" style="border:none;background:transparent;font-size:11.5px;font-weight:700;color:#0369a1;outline:none;cursor:pointer">
+      <option value="All">All Terms</option>
+      <option value="1st Term">1st Term</option>
+      <option value="2nd Term">2nd Term</option>
+      <option value="3rd Term">3rd Term</option>
+    </select>
+  </div>
+  <button type="button" id="pwa-install-btn" onclick="RichVineApp.triggerPwaInstall()" style="display:none;background:#0284c7;color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;align-items:center;gap:5px">
+    <i class="fas fa-download"></i> Install App
+  </button>
     
     <!-- Powered by BursarIQ Header Trust Badge -->
     <div id="header-bursariq-pill" onclick="RichVineApp.openModal('modal-about-bursariq')" style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px;background:linear-gradient(135deg, #0b2b48 0%, #0f172a 100%);border:1px solid rgba(0,168,132,0.35);border-radius:24px;box-shadow:0 2px 8px rgba(11,43,72,0.25);cursor:pointer;transition:transform .15s" title="Audited and Verified by BursarIQ Accounting Engine">
@@ -1312,78 +1375,60 @@
       <p class="dash-welcome-sub">Live school bursary &amp; operations portal &bull; 2026/2027 &bull; <span id="dash-welcome-clock" style="font-weight:700;color:var(--sky)">--:--:--</span></p>
     </div>
 
-    <!-- ═══════════════ INSTITUTIONAL PORTAL GATEWAY CARDS ═══════════════ -->
-    <div class="panel" style="position:relative;overflow:hidden;background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%);color:#fff;border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:16px 18px;margin-bottom:18px;box-shadow:0 10px 25px -5px rgba(0,0,0,0.25)">
-      <!-- Dynamic Ambient Particle Canvas -->
-      <canvas class="ambient-live-canvas" data-theme="sky" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:0.35;z-index:0"></canvas>
-      <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+    <!-- Historical Session/Term Banner -->
+    <div id="historical-period-banner" class="hidden" style="background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 14px;margin-bottom:14px;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px">
+      <span><i class="fas fa-history"></i> &nbsp;<strong>Viewing Ledger Period:</strong> <span id="historical-period-label"></span></span>
+      <button type="button" class="btn-sm btn-secondary" onclick="RichVineApp.resetGlobalPeriodToCurrent()" style="font-size:11.5px">Return to Current Term</button>
+    </div>
+
+    <!-- Today's Cashbook Reconciliation Strip -->
+    <div class="panel" style="background:linear-gradient(135deg,#0f172a 0%,#0c4a6e 100%);color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:10px">
           <div style="width:36px;height:36px;border-radius:10px;background:rgba(56,189,248,0.2);color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:16px">
-            <i class="fas fa-th-large"></i>
+            <i class="fas fa-cash-register"></i>
           </div>
           <div>
-            <div style="font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#38bdf8">Quick Navigation Gateway</div>
-            <h3 style="font-size:15px;font-weight:800;color:#fff;margin:0">Active School Portals &amp; Operations</h3>
+            <div style="font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#38bdf8">Today's Cashbook</div>
+            <h3 style="font-size:14.5px;font-weight:800;color:#fff;margin:0">Daily Cashier Reconciliation (<span id="cashbook-date-label">Today</span>)</h3>
           </div>
         </div>
-        <div style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:6px">
-          <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981"></span>
-          All portals connected &bull; Real-time synchronization
+        <button type="button" class="btn-sm" onclick="RichVineReports.printDailyCashbook()" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer">
+          <i class="fas fa-print"></i> Print Daily Cashbook
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10.5px;color:#94a3b8;font-weight:600">Cash Collected Today</div>
+          <div id="cashbook-cash-in" style="font-size:17px;font-weight:800;color:#34d399;margin-top:2px">₦0.00</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10.5px;color:#94a3b8;font-weight:600">Bank Transfer / POS Today</div>
+          <div id="cashbook-bank-in" style="font-size:17px;font-weight:800;color:#38bdf8;margin-top:2px">₦0.00</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10.5px;color:#94a3b8;font-weight:600">Cash Expenses Today</div>
+          <div id="cashbook-cash-out" style="font-size:17px;font-weight:800;color:#f87171;margin-top:2px">₦0.00</div>
+        </div>
+        <div style="background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.4);border-radius:10px;padding:10px 12px">
+          <div style="font-size:10.5px;color:#a7f3d0;font-weight:700">Net Cash in Hand</div>
+          <div id="cashbook-net-cash" style="font-size:17px;font-weight:800;color:#fff;margin-top:2px">₦0.00</div>
         </div>
       </div>
+    </div>
 
-      <div style="position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:10px">
-        <!-- Card 1: Public Website -->
-        <a href="index.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;text-decoration:none;color:#fff;transition:all .18s" onmouseover="this.style.background='rgba(56,189,248,0.15)';this.style.borderColor='#38bdf8'" onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.borderColor='rgba(255,255,255,0.12)'">
-          <div style="width:40px;height:40px;border-radius:10px;background:#0284c7;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
-            <i class="fas fa-globe"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px">
-              Public Website <i class="fas fa-arrow-right" style="font-size:10px;color:#38bdf8"></i>
-            </div>
-            <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">School Home &amp; Clearance</div>
-          </div>
-        </a>
-
-        <!-- Card 2: Teacher Portal -->
-        <a href="teacher-login.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;text-decoration:none;color:#fff;transition:all .18s" onmouseover="this.style.background='rgba(16,185,129,0.15)';this.style.borderColor='#10b981'" onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.borderColor='rgba(255,255,255,0.12)'">
-          <div style="width:40px;height:40px;border-radius:10px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
-            <i class="fas fa-chalkboard-teacher"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px">
-              Teacher Portal <i class="fas fa-arrow-right" style="font-size:10px;color:#34d399"></i>
-            </div>
-            <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Daily Roll Call &amp; Attendance</div>
-          </div>
-        </a>
-
-        <!-- Card 3: Student CBT Center -->
-        <a href="cbt/index.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;text-decoration:none;color:#fff;transition:all .18s" onmouseover="this.style.background='rgba(245,158,11,0.15)';this.style.borderColor='#f59e0b'" onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.borderColor='rgba(255,255,255,0.12)'">
-          <div style="width:40px;height:40px;border-radius:10px;background:#d97706;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
-            <i class="fas fa-laptop-code"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px">
-              Student CBT <i class="fas fa-arrow-right" style="font-size:10px;color:#fbbf24"></i>
-            </div>
-            <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">8-Subject JAMB Exam Center</div>
-          </div>
-        </a>
-
-        <!-- Card 4: Exams & Broadsheets -->
-        <button type="button" onclick="RichVineApp.switchTab('exams-records')" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;text-decoration:none;color:#fff;cursor:pointer;width:100%;text-align:left;transition:all .18s" onmouseover="this.style.background='rgba(168,85,247,0.15)';this.style.borderColor='#a855f7'" onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.borderColor='rgba(255,255,255,0.12)'">
-          <div style="width:40px;height:40px;border-radius:10px;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
-            <i class="fas fa-file-signature"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px">
-              Exams &amp; Reports <i class="fas fa-arrow-right" style="font-size:10px;color:#c084fc"></i>
-            </div>
-            <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Broadsheets &amp; Terminal Cards</div>
-          </div>
-        </button>
+    <!-- Quick Cashier Desk -->
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header" style="padding:12px 16px">
+        <h3 style="display:flex;align-items:center;gap:8px"><i class="fas fa-bolt" style="color:#0284c7"></i> Quick Cashier Desk — Fast Fee Collection</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-sm btn-primary" onclick="RichVineApp.openEnrollModal()"><i class="fas fa-user-plus"></i> Enroll Learner</button>
+          <button type="button" class="btn-sm btn-secondary" data-perm="viewExpenses" onclick="RichVineApp.openLogExpenseModal()"><i class="fas fa-file-invoice-dollar"></i> Log Expense</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:12px 16px">
+        <input type="text" id="cashier-quick-search" class="form-control" placeholder="Type learner name, Reg No, or class to collect fee or pull financial statement…" oninput="RichVineApp.renderCashierQuickSearch()">
+        <div id="cashier-quick-results" style="margin-top:10px"></div>
       </div>
     </div>
 
@@ -1458,18 +1503,6 @@
           <div class="stat-value" id="dash-total-other-fees-paid" style="color:#7c3aed">₦0</div>
           <div class="stat-label">Other Fees Collected</div>
           <div style="font-size:11px;color:var(--gray-500);margin-top:2px">Uniforms, books, exams, etc.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Stakeholders Revenue Card -->
-    <div class="stat-grid" style="margin-top:-6px">
-      <div class="stat-card" style="border-left:4px solid #f59e0b;cursor:pointer" onclick="RichVineApp.openStakeholdersModal()">
-        <div class="stat-icon" style="background:#fef3c7;color:#d97706"><i class="fas fa-handshake"></i></div>
-        <div>
-          <div class="stat-value" id="dash-stakeholders-revenue" style="color:#d97706">&#8358;0</div>
-          <div class="stat-label">Stakeholders Revenue</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">Tutorial Division &mdash; JSS3 (BECE) &amp; SS3 (WAEC)</div>
         </div>
       </div>
     </div>
@@ -1567,11 +1600,6 @@
         <div class="ov-card-label">Other Incomes &amp; Store</div>
         <div class="ov-amount" id="ov-other-fees" style="color:#7c3aed">—</div>
       </div>
-      <div class="ov-card" style="border-top:4px solid #f59e0b">
-        <div class="ov-card-label">Stakeholders Revenue</div>
-        <div class="ov-amount" id="ov-stakeholders-revenue" style="color:#d97706">—</div>
-        <div style="font-size:10px;color:var(--gray-500);margin-top:3px">Tutorial Division &mdash; JSS3 &amp; SS3</div>
-      </div>
       <div class="ov-card" style="border-top:4px solid var(--red)">
         <div class="ov-card-label">Total Expenditure</div>
         <div class="ov-amount" id="ov-total-expenses" style="color:var(--red)">—</div>
@@ -1652,7 +1680,8 @@
       <div class="panel-header">
         <h3><i class="fas fa-user-graduate" style="color:var(--sky)"></i> &nbsp;All Learners Record &nbsp;<span style="color:var(--gray-400);font-weight:400;font-size:12px" id="learner-count"></span></h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn-secondary" onclick="RichVineApp.switchTab('clearance')"><i class="fas fa-id-card"></i> Exam Clearance</button>
+          <button class="btn-secondary" data-perm="runRollover" onclick="RichVineApp.openRolloverSettings()" style="background:#f0f9ff;border-color:#0284c7;color:#0369a1;font-weight:700"><i class="fas fa-exchange-alt"></i> Move Term / Session</button>
+          <button class="btn-secondary" data-perm="viewClearance" onclick="RichVineApp.switchTab('clearance')"><i class="fas fa-id-card"></i> Exam Clearance</button>
           <button class="btn-secondary" onclick="RichVineApp.openBulkStudentImport()" style="background:#fff;border-color:#0284c7;color:#0284c7;font-weight:700"><i class="fas fa-file-csv" style="color:#0284c7"></i> Import Students (CSV)</button>
           <button class="btn-secondary" onclick="RichVineApp.syncStudentsToCloud()" style="background:#f0fdf4;border-color:#16a34a;color:#15803d;font-weight:700"><i class="fas fa-cloud-upload-alt" style="color:#16a34a"></i> Sync to Firebase</button>
           <button class="btn-primary" onclick="RichVineApp.openEnrollModal()"><i class="fas fa-user-plus"></i> Enroll Learner</button>
@@ -1661,6 +1690,14 @@
       <div class="panel-body">
         <div class="filters-bar" style="margin-bottom:14px">
           <input type="text" class="form-control" id="learner-search" placeholder="Search name, reg, class…" oninput="RichVineApp.loadLearnersTab()" style="flex:1;min-width:180px">
+          <select class="form-control" id="learner-status-filter" onchange="RichVineApp.loadLearnersTab()" title="Pull up Active, Graduated, or Withdrawn learners">
+            <option value="All">All Statuses (Incl. Graduated &amp; Withdrawn)</option>
+            <option value="Active">Active Only</option>
+            <option value="Graduated">Graduated</option>
+            <option value="Withdrawn">Withdrawn</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Inactive">Inactive</option>
+          </select>
           <select class="form-control" id="learner-section-filter" onchange="RichVineApp.loadLearnersTab()">
             <option value="All">All Sections</option>
           </select>
@@ -2653,790 +2690,7 @@
     </div>
   </section>
 
-  <!-- ─── CBT ASSESSMENT ─────────────────────────────────────────────── -->
-  <section id="view-cbt-assessment" class="tab-section hidden">
-    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-      <h2 style="font-size:18px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px">
-        <i class="fas fa-laptop-code" style="color:#0284c7"></i> Student CBT Examination &amp; Assessment Records
-      </h2>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <a href="cbt/index.html" target="_blank" class="btn-primary" style="background:#0284c7;border-color:#0284c7;text-decoration:none">
-          <i class="fas fa-external-link-alt"></i> Open Student CBT Portal
-        </a>
-        <button class="btn-secondary" onclick="RichVineApp.exportCbtCsv()">
-          <i class="fas fa-file-csv"></i> Export CSV
-        </button>
-      </div>
-    </div>
 
-    <!-- CBT KPI Summary Cards -->
-    <div class="stat-grid" style="margin-bottom:20px">
-      <div class="stat-card">
-        <div class="stat-icon blue"><i class="fas fa-user-check"></i></div>
-        <div>
-          <div class="stat-value" id="cbt-kpi-total">0</div>
-          <div class="stat-label">Tests Completed</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon green"><i class="fas fa-chart-line"></i></div>
-        <div>
-          <div class="stat-value" id="cbt-kpi-avg">0.0%</div>
-          <div class="stat-label">Average Score</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon purple"><i class="fas fa-award"></i></div>
-        <div>
-          <div class="stat-value" id="cbt-kpi-pass">0 (0%)</div>
-          <div class="stat-label">Distinction (A1 - B3)</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon amber"><i class="fas fa-trophy"></i></div>
-        <div>
-          <div class="stat-value" id="cbt-kpi-top">None</div>
-          <div class="stat-label">Top Performer</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Filter & Table Panel -->
-    <div class="panel">
-      <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <h3><i class="fas fa-table" style="color:#0284c7"></i> &nbsp;Candidate Results Ledger (<span id="cbt-table-count">0</span>)</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="text" id="cbt-search-filter" class="form-control" placeholder="Search candidate or Reg No..." style="width:200px" oninput="RichVineApp.loadCbtAssessmentTab()">
-          <select class="form-control" id="cbt-class-filter" onchange="RichVineApp.loadCbtAssessmentTab()" style="width:170px">
-            <option value="All">All Senior Classes</option>
-            <option value="SSS 1">SSS 1 (All)</option>
-            <option value="SSS 1 Science">SSS 1 Science</option>
-            <option value="SSS 1 Art">SSS 1 Art</option>
-            <option value="SSS 1 Commercial">SSS 1 Commercial</option>
-            <option value="SSS 2">SSS 2 (All)</option>
-            <option value="SSS 2 Science">SSS 2 Science</option>
-            <option value="SSS 2 Art">SSS 2 Art</option>
-            <option value="SSS 2 Commercial">SSS 2 Commercial</option>
-            <option value="SSS 3">SSS 3 (All)</option>
-            <option value="SSS 3 Science">SSS 3 Science</option>
-            <option value="SSS 3 Art">SSS 3 Art</option>
-            <option value="SSS 3 Commercial">SSS 3 Commercial</option>
-          </select>
-          <select class="form-control" id="cbt-grade-filter" onchange="RichVineApp.loadCbtAssessmentTab()" style="width:130px">
-            <option value="All">All Grades</option>
-            <option value="A1">A1 (Distinction)</option>
-            <option value="B2">B2 (Very Good)</option>
-            <option value="B3">B3 (Good)</option>
-            <option value="Credit">Credit (C4-C6)</option>
-            <option value="Pass">Pass (D7-E8)</option>
-            <option value="F9">F9 (Fail)</option>
-          </select>
-        </div>
-      </div>
-      <div class="panel-body">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Candidate &amp; Reg No</th>
-                <th>Class</th>
-                <th>Subject</th>
-                <th style="text-align:center">Score</th>
-                <th style="text-align:center">Percentage</th>
-                <th style="text-align:center">Grade</th>
-                <th style="text-align:center">Time Spent</th>
-                <th>Submitted Date</th>
-                <th style="text-align:center">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="cbt-table-body">
-              <tr><td colspan="9" class="empty-cell">No CBT examination records submitted yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-
-  <!-- ─── TUTORIAL & STAKEHOLDERS SECTION ───────────────────────────── -->
-  <section id="view-tutorial" class="tab-section hidden">
-    <!-- Header with Actions -->
-    <div class="panel-header" style="background:none;padding:0 0 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
-      <div>
-        <h2 style="font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px">
-          <i class="fas fa-chalkboard-teacher" style="color:#f59e0b"></i> Tutorial &amp; Stakeholders Division
-          <span style="font-size:12px;background:#fef3c7;color:#b45309;padding:3px 10px;border-radius:20px;font-weight:700">BECE &amp; WAEC Prep</span>
-        </h2>
-        <p style="color:var(--gray-500);font-size:12px;margin-top:2px">
-          Intensive tutorial classes for JSS 3 (BECE Exam) &amp; SS 3 (WAEC Exam) &bull; Monthly billing cycle started in October 2026 &bull; Revenue classified as Stakeholders
-        </p>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button class="btn-primary" onclick="RichVineApp.openEnrollTutorialModal()" style="background:#f59e0b;border-color:#d97706">
-          <i class="fas fa-user-plus"></i> Enrol Tutorial Student
-        </button>
-        <button class="btn-primary" onclick="RichVineApp.openRecordTutorialPaymentModal()" style="background:#10b981;border-color:#059669">
-          <i class="fas fa-receipt"></i> Record Payment
-        </button>
-        <button class="btn-secondary" onclick="RichVineApp.openStakeholdersModal()">
-          <i class="fas fa-handshake" style="color:#d97706"></i> Stakeholders Portfolio
-        </button>
-        <button class="btn-secondary" onclick="RichVineReports.printTutorialMonthlyNotice()">
-          <i class="fas fa-print"></i> Print Monthly Notice
-        </button>
-      </div>
-    </div>
-
-    <!-- Summary KPI Stat Cards -->
-    <div class="stat-grid tut-kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:20px">
-      <div class="stat-card" style="border-left:4px solid #f59e0b">
-        <div class="stat-icon" style="background:#fef3c7;color:#d97706"><i class="fas fa-user-graduate"></i></div>
-        <div>
-          <div class="stat-value" id="tut-total-students">0</div>
-          <div class="stat-label">Tutorial Learners Enrolled</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">
-            <span id="tut-jss3-count" style="font-weight:700;color:#0284c7">0 JSS 3 (BECE)</span> &bull; 
-            <span id="tut-ss3-count" style="font-weight:700;color:#7c3aed">0 SS 3 (WAEC)</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="stat-card" style="border-left:4px solid #10b981">
-        <div class="stat-icon" style="background:#d1fae5;color:#059669"><i class="fas fa-money-bill-wave"></i></div>
-        <div>
-          <div class="stat-value" id="tut-total-revenue" style="color:#059669">₦0</div>
-          <div class="stat-label">Total Stakeholders Revenue</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">Overall tutorial collections</div>
-        </div>
-      </div>
-
-      <div class="stat-card" style="border-left:4px solid #0284c7">
-        <div class="stat-icon" style="background:#e0f2fe;color:#0284c7"><i class="fas fa-calendar-alt"></i></div>
-        <div>
-          <div class="stat-value" id="tut-monthly-revenue" style="color:#0284c7">₦0</div>
-          <div class="stat-label">Monthly Tuition Collected</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">From October 2026 to date</div>
-        </div>
-      </div>
-
-      <div class="stat-card" style="border-left:4px solid #7c3aed">
-        <div class="stat-icon" style="background:#ede9fe;color:#7c3aed"><i class="fas fa-file-invoice"></i></div>
-        <div>
-          <div class="stat-value" id="tut-exam-revenue" style="color:#7c3aed">₦0</div>
-          <div class="stat-label">Exam &amp; Optional Fees</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">BECE, WAEC, NECO, Mock, etc.</div>
-        </div>
-      </div>
-
-      <div class="stat-card" style="border-left:4px solid #dc2626">
-        <div class="stat-icon" style="background:#fee2e2;color:#dc2626"><i class="fas fa-exclamation-circle"></i></div>
-        <div>
-          <div class="stat-value" id="tut-unpaid-dues" style="color:#dc2626">₦0</div>
-          <div class="stat-label">Unpaid Monthly Dues</div>
-          <div style="font-size:11px;color:var(--gray-500);margin-top:2px">
-            <span id="tut-owing-count">0</span> learners with pending months
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Navigation Sub-Tabs -->
-    <div class="tut-nav-tabs-bar" style="display:flex;gap:8px;border-bottom:2px solid var(--gray-200);margin-bottom:18px;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap">
-      <button id="tut-tab-btn-learners" class="btn-sm active" onclick="RichVineApp.switchTutorialSubTab('learners')" style="padding:8px 18px;font-weight:700;border-radius:8px 8px 0 0;cursor:pointer;border:none;background:var(--sky);color:#fff">
-        <i class="fas fa-users"></i> Tutorial Learners Roster
-      </button>
-      <button id="tut-tab-btn-matrix" class="btn-sm" onclick="RichVineApp.switchTutorialSubTab('matrix')" style="padding:8px 18px;font-weight:700;border-radius:8px 8px 0 0;cursor:pointer;border:none;background:var(--gray-100);color:var(--gray-700)">
-        <i class="fas fa-th"></i> Monthly Fee Matrix (Oct – Jul)
-      </button>
-      <button id="tut-tab-btn-payments" class="btn-sm" onclick="RichVineApp.switchTutorialSubTab('payments')" style="padding:8px 18px;font-weight:700;border-radius:8px 8px 0 0;cursor:pointer;border:none;background:var(--gray-100);color:var(--gray-700)">
-        <i class="fas fa-history"></i> Stakeholders Payment Ledger
-      </button>
-    </div>
-
-    <!-- Sub-View 1: Tutorial Learners Roster -->
-    <div id="tut-subview-learners">
-      <div class="filters-bar" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--white);padding:12px 16px;border-radius:var(--radius);border:1px solid var(--gray-200)">
-        <div style="flex:1;min-width:200px">
-          <input type="text" id="tut-learner-search" class="form-control" placeholder="Search by name, reg no, or phone..." oninput="RichVineApp.renderTutorialLearners()">
-        </div>
-        <select id="tut-filter-class" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialLearners()">
-          <option value="All">All Tutorial Classes</option>
-          <option value="JSS 3">JSS 3 (BECE Exam)</option>
-          <option value="SS 3">SS 3 (WAEC Exam)</option>
-        </select>
-        <select id="tut-filter-status" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialLearners()">
-          <option value="All">All Statuses</option>
-          <option value="Active">Active Learners</option>
-          <option value="Inactive">Inactive</option>
-        </select>
-        <button class="btn-sm btn-secondary" onclick="RichVineApp.resetTutorialFilters()">
-          <i class="fas fa-undo"></i> Reset
-        </button>
-      </div>
-
-      <div class="panel" style="padding:0;overflow:hidden">
-        <div class="table-responsive">
-          <table class="data-table" id="tut-learners-table">
-            <thead>
-              <tr>
-                <th>Reg No / Learner</th>
-                <th>Tutorial Class</th>
-                <th>Monthly Fee</th>
-                <th>Start Month</th>
-                <th>Months Paid</th>
-                <th>Monthly Dues</th>
-                <th>Total Paid</th>
-                <th>Parent Contact</th>
-                <th style="text-align:right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="tut-learners-tbody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Sub-View 2: Monthly Fee Matrix (October 2026 – July 2027) -->
-    <div id="tut-subview-matrix" class="hidden">
-      <div style="background:var(--white);padding:14px 18px;border-radius:var(--radius);border:1px solid var(--gray-200);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div>
-          <h4 style="margin:0;font-size:14px;font-weight:700">Monthly Tuition Payment Matrix (Session 2026/2027)</h4>
-          <p style="margin:2px 0 0;font-size:11px;color:var(--gray-500)">
-            Green badge = Paid &bull; Amber button = Pending / Click to record payment &bull; Grey = Future cycle
-          </p>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <select id="tut-matrix-class" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialMonthlyMatrix()">
-            <option value="All">All Classes</option>
-            <option value="JSS 3">JSS 3 (BECE Exam)</option>
-            <option value="SS 3">SS 3 (WAEC Exam)</option>
-          </select>
-          <button class="btn-sm btn-secondary" onclick="RichVineReports.printTutorialMonthlyNotice()">
-            <i class="fas fa-print"></i> Print Matrix Sheet
-          </button>
-        </div>
-      </div>
-
-      <div class="panel" style="padding:0;overflow:hidden">
-        <div class="table-responsive">
-          <table class="data-table" id="tut-matrix-table" style="font-size:12px">
-            <thead>
-              <tr id="tut-matrix-header-row">
-                <th>Learner</th>
-                <th>Class</th>
-                <th>Monthly Fee</th>
-                <th>Oct 2026</th>
-                <th>Nov 2026</th>
-                <th>Dec 2026</th>
-                <th>Jan 2027</th>
-                <th>Feb 2027</th>
-                <th>Mar 2027</th>
-                <th>Apr 2027</th>
-                <th>May 2027</th>
-                <th>Jun 2027</th>
-                <th>Jul 2027</th>
-                <th>Balance Due</th>
-              </tr>
-            </thead>
-            <tbody id="tut-matrix-tbody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Sub-View 3: Payments Ledger -->
-    <div id="tut-subview-payments" class="hidden">
-      <div class="filters-bar" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--white);padding:12px 16px;border-radius:var(--radius);border:1px solid var(--gray-200)">
-        <div style="flex:1;min-width:200px">
-          <input type="text" id="tut-payment-search" class="form-control" placeholder="Search receipt no, student, reference..." oninput="RichVineApp.renderTutorialPayments()">
-        </div>
-        <select id="tut-pay-filter-class" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialPayments()">
-          <option value="All">All Classes</option>
-          <option value="JSS 3">JSS 3 (BECE)</option>
-          <option value="SS 3">SS 3 (WAEC)</option>
-        </select>
-        <select id="tut-pay-filter-category" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialPayments()">
-          <option value="All">All Categories</option>
-          <option value="monthly_tuition">Monthly Tutorial Fee</option>
-          <option value="exam_fee">Exam Fees (BECE/WAEC/NECO/Mock)</option>
-          <option value="optional_special">Optional &amp; Logistics Fees</option>
-        </select>
-        <select id="tut-pay-filter-month" class="form-control" style="width:auto" onchange="RichVineApp.renderTutorialPayments()">
-          <option value="All">All Months</option>
-          <option value="october">October 2026</option>
-          <option value="november">November 2026</option>
-          <option value="december">December 2026</option>
-          <option value="january">January 2027</option>
-          <option value="february">February 2027</option>
-          <option value="march">March 2027</option>
-          <option value="april">April 2027</option>
-          <option value="may">May 2027</option>
-          <option value="june">June 2027</option>
-          <option value="july">July 2027</option>
-        </select>
-        <button class="btn-sm btn-secondary" onclick="RichVineApp.resetTutorialPayFilters()">
-          <i class="fas fa-undo"></i> Reset
-        </button>
-      </div>
-
-      <div class="panel" style="padding:0;overflow:hidden">
-        <div class="table-responsive">
-          <table class="data-table" id="tut-payments-table">
-            <thead>
-              <tr>
-                <th>Receipt No</th>
-                <th>Date</th>
-                <th>Learner</th>
-                <th>Tutorial Class</th>
-                <th>Payment Category</th>
-                <th>Month / Purpose</th>
-                <th>Amount</th>
-                <th>Method</th>
-                <th>Reference</th>
-                <th style="text-align:right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="tut-payments-tbody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-    <!-- ═══════════════ VIEW: TEACHERS & CREDENTIALS ═══════════════ -->
-  <section id="view-teachers" class="tab-section hidden">
-    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-      <h2 style="font-size:18px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px">
-        <i class="fas fa-chalkboard-teacher" style="color:#f59e0b"></i> Teacher Accounts & Access Credentials
-      </h2>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <a href="teacher-login.html" target="_blank" class="btn-secondary" style="color:#059669;border-color:#10b981">
-          <i class="fas fa-external-link-alt"></i> Teacher Login Page
-        </a>
-        <button class="btn-primary" onclick="RichVineApp.openAddTeacherModal()">
-          <i class="fas fa-user-plus"></i> Generate Teacher Login
-        </button>
-      </div>
-    </div>
-
-    <!-- Teacher KPI Stats -->
-    <div class="stat-grid" style="margin-bottom:20px">
-      <div class="stat-card">
-        <div class="stat-icon purple"><i class="fas fa-users-cog"></i></div>
-        <div>
-          <div class="stat-value" id="tch-kpi-total">0</div>
-          <div class="stat-label">Total Registered Staff</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
-        <div>
-          <div class="stat-value" id="tch-kpi-active">0</div>
-          <div class="stat-label">Active Credentials</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon blue"><i class="fas fa-school"></i></div>
-        <div>
-          <div class="stat-value" id="tch-kpi-assigned">0</div>
-          <div class="stat-label">Assigned Class Teachers</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon amber"><i class="fas fa-user-lock"></i></div>
-        <div>
-          <div class="stat-value" id="tch-kpi-suspended">0</div>
-          <div class="stat-label">Suspended Accounts</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Teachers Table Panel -->
-    <div class="panel">
-      <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <h3><i class="fas fa-id-badge" style="color:#f59e0b"></i> &nbsp;Authorized Teaching Staff (<span id="tch-table-count">0</span>)</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="text" id="tch-search-filter" class="form-control" placeholder="Search teacher or phone..." style="width:220px" oninput="RichVineApp.loadTeachersTab()">
-        </div>
-      </div>
-      <div class="panel-body">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Teacher Name</th>
-                <th>Phone (Username)</th>
-                <th>Assigned Class</th>
-                <th>Subjects</th>
-                <th style="text-align:center">Portal Password</th>
-                <th style="text-align:center">Account Status</th>
-                <th style="text-align:center">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="tch-table-body">
-              <tr><td colspan="7" class="empty-cell">No teacher credentials generated yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-<!-- ═══════════════ VIEW: DAILY ATTENDANCE ═══════════════ -->
-  <section id="view-attendance" class="tab-section hidden">
-    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-      <h2 style="font-size:18px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px">
-        <i class="fas fa-clipboard-check" style="color:#10b981"></i> Daily Attendance Register (Morning & Afternoon)
-      </h2>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="btn-secondary" onclick="RichVineApp.printAttendanceLog()">
-          <i class="fas fa-print"></i> Print Register
-        </button>
-      </div>
-    </div>
-
-    <!-- Attendance Filters -->
-    <div class="panel" style="margin-bottom:18px;padding:14px 18px">
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-        <div>
-          <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">FILTER CLASS:</label>
-          <select id="att-filter-class" class="form-control" onchange="RichVineApp.loadAttendanceTab()" style="width:160px">
-            <option value="All">All Classes</option>
-            <option value="SSS 1">SSS 1</option>
-            <option value="SSS 2">SSS 2</option>
-            <option value="SSS 3">SSS 3</option>
-            <option value="JSS 1">JSS 1</option>
-            <option value="JSS 2">JSS 2</option>
-            <option value="JSS 3">JSS 3</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">SESSION:</label>
-          <select id="att-filter-session" class="form-control" onchange="RichVineApp.loadAttendanceTab()" style="width:140px">
-            <option value="All">All Sessions</option>
-            <option value="Morning">Morning Only</option>
-            <option value="Afternoon">Afternoon Only</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">TIMEFRAME:</label>
-          <select id="att-filter-days" class="form-control" onchange="RichVineApp.loadAttendanceTab()" style="width:140px">
-            <option value="7">Last 7 Days</option>
-            <option value="30" selected>Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Attendance Log Table -->
-    <div class="panel">
-      <div class="panel-header">
-        <h3><i class="fas fa-history" style="color:#10b981"></i> &nbsp;Daily Attendance Submissions (<span id="att-table-count">0</span>)</h3>
-      </div>
-      <div class="panel-body">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Class</th>
-                <th>Session</th>
-                <th style="text-align:center">Present</th>
-                <th style="text-align:center">Absent</th>
-                <th style="text-align:center">Late</th>
-                <th style="text-align:center">Attendance Rate</th>
-                <th>Class Teacher</th>
-                <th style="text-align:center">Action</th>
-              </tr>
-            </thead>
-            <tbody id="att-table-body">
-              <tr><td colspan="9" class="empty-cell">No attendance submissions logged yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-<!-- ═══════════════ VIEW: EXAMS & RECORDS ═══════════════ -->
-  <section id="view-exams-records" class="tab-section hidden">
-    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-      <h2 style="font-size:18px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px">
-        <i class="fas fa-file-signature" style="color:#a855f7"></i> Exams & Records: Automated Broadsheets & Report Cards
-      </h2>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="btn-primary" style="background:#0284c7;border-color:#0284c7" onclick="RichVineApp.syncCbtScoresToExams()">
-          <i class="fas fa-sync-alt"></i> Sync CBT Scores &rarr; Exams
-        </button>
-        <button class="btn-secondary" onclick="RichVineApp.openAddScoreModal()">
-          <i class="fas fa-plus"></i> Enter Scores
-        </button>
-      </div>
-    </div>
-
-    <!-- Sub-navigation tabs -->
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;border-bottom:2px solid var(--gray-200);padding-bottom:10px">
-      <button id="er-subtab-broadsheet-btn" class="btn-primary" onclick="RichVineApp.switchErSubTab('broadsheet')">
-        <i class="fas fa-table"></i> Class Broadsheet
-      </button>
-      <button id="er-subtab-report-btn" class="btn-secondary" onclick="RichVineApp.switchErSubTab('report')">
-        <i class="fas fa-user-graduate"></i> Student Report Card
-      </button>
-      <button id="er-subtab-ledger-btn" class="btn-secondary" onclick="RichVineApp.switchErSubTab('ledger')">
-        <i class="fas fa-list-alt"></i> Raw Scores Ledger
-      </button>
-      <button id="er-subtab-weekly-btn" class="btn-secondary" onclick="RichVineApp.switchErSubTab('weekly')">
-        <i class="fas fa-chart-line"></i> Weekly Performance
-      </button>
-    </div>
-
-    <!-- SUBTAB 1: Class Broadsheet -->
-    <div id="er-view-broadsheet" class="space-y-4">
-      <div class="panel" style="padding:14px 18px">
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">CLASS:</label>
-              <select id="er-bs-class" class="form-control" onchange="RichVineApp.renderBroadsheet()" style="width:160px">
-                <option value="SSS 1">SSS 1</option>
-                <option value="SSS 2">SSS 2</option>
-                <option value="SSS 3" selected>SSS 3</option>
-                <option value="JSS 1">JSS 1</option>
-                <option value="JSS 2">JSS 2</option>
-                <option value="JSS 3">JSS 3</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">TERM:</label>
-              <select id="er-bs-term" class="form-control" onchange="RichVineApp.renderBroadsheet()" style="width:130px">
-                <option value="1st Term" selected>1st Term</option>
-                <option value="2nd Term">2nd Term</option>
-                <option value="3rd Term">3rd Term</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">ACADEMIC SESSION:</label>
-              <select id="er-bs-session" class="form-control" onchange="RichVineApp.renderBroadsheet()" style="width:140px">
-                <option value="2026/2027" selected>2026/2027</option>
-                <option value="2025/2026">2025/2026</option>
-              </select>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button class="btn-secondary" onclick="RichVineApp.exportBroadsheetCsv()">
-              <i class="fas fa-file-csv"></i> Download CSV
-            </button>
-            <button class="btn-primary" onclick="RichVineApp.printBroadsheet()">
-              <i class="fas fa-print"></i> Print Broadsheet
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <h3 id="broadsheet-header-title"><i class="fas fa-scroll" style="color:#a855f7"></i> Broadsheet</h3>
-        </div>
-        <div class="panel-body">
-          <div class="table-wrap" id="broadsheet-table-wrap">
-            <table id="broadsheet-table">
-              <thead>
-                <tr><th>Loading...</th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- SUBTAB 2: Student Report Card -->
-    <div id="er-view-report" class="space-y-4 hidden">
-      <div class="panel" style="padding:14px 18px">
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">SELECT STUDENT:</label>
-              <select id="er-rc-student" class="form-control" onchange="RichVineApp.renderReportCard()" style="width:240px"></select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">TERM:</label>
-              <select id="er-rc-term" class="form-control" onchange="RichVineApp.renderReportCard()" style="width:130px">
-                <option value="1st Term" selected>1st Term</option>
-                <option value="2nd Term">2nd Term</option>
-                <option value="3rd Term">3rd Term</option>
-              </select>
-            </div>
-          </div>
-          <button class="btn-primary" style="background:#059669;border-color:#059669" onclick="RichVineApp.printReportCard()">
-            <i class="fas fa-print"></i> Download / Print Report Card (PDF)
-          </button>
-        </div>
-      </div>
-
-      <!-- Printable Report Card Container -->
-      <div id="report-card-container" style="background:#fff;border-radius:12px;padding:30px;box-shadow:0 4px 16px rgba(0,0,0,0.06);max-width:850px;margin:0 auto;color:#1e293b;border:1px solid #e2e8f0">
-        <div style="text-align:center;padding:40px 20px;color:#94a3b8">
-          <i class="fas fa-user-graduate" style="font-size:42px;margin-bottom:12px;color:#cbd5e1"></i>
-          <p>Please select a student above to generate their automated terminal report card.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- SUBTAB 3: Raw Score Ledger -->
-    <div id="er-view-ledger" class="space-y-4 hidden">
-      <div class="panel">
-        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center">
-          <h3><i class="fas fa-list-ol" style="color:#a855f7"></i> Subject Score Entries (<span id="ledger-count">0</span>)</h3>
-          <button class="btn-secondary" onclick="RichVineApp.openAddScoreModal()"><i class="fas fa-plus"></i> Add Score Record</button>
-        </div>
-        <div class="panel-body">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student Name</th>
-                  <th>Class</th>
-                  <th>Subject</th>
-                  <th>Term</th>
-                  <th style="text-align:center">CA 1 (20)</th>
-                  <th style="text-align:center">CA 2 (20)</th>
-                  <th style="text-align:center">Exam (60)</th>
-                  <th style="text-align:center">Total (100)</th>
-                  <th style="text-align:center">Grade</th>
-                  <th style="text-align:center">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="er-ledger-tbody">
-                <tr><td colspan="10" class="empty-cell">No score records found.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- SUBTAB 4: Weekly Performance (Non-Report-Card Monitoring & Printable Report) -->
-    <div id="er-view-weekly" class="space-y-4 hidden">
-      <div class="panel" style="padding:14px 18px">
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">CLASS:</label>
-              <select id="er-wk-class" class="form-control" onchange="RichVineApp.renderAdminWeeklyPerformance()" style="width:185px">
-                <option value="All">All Classes</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">SUBJECT:</label>
-              <select id="er-wk-subject" class="form-control" onchange="RichVineApp.renderAdminWeeklyPerformance()" style="width:170px">
-                <option value="All">All Subjects</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">WEEK:</label>
-              <select id="er-wk-week" class="form-control" onchange="RichVineApp.renderAdminWeeklyPerformance()" style="width:120px">
-                <option value="All">All Weeks</option>
-                <option value="1">Week 1</option>
-                <option value="2">Week 2</option>
-                <option value="3">Week 3</option>
-                <option value="4">Week 4</option>
-                <option value="5">Week 5</option>
-                <option value="6">Week 6</option>
-                <option value="7">Week 7</option>
-                <option value="8">Week 8</option>
-                <option value="9">Week 9</option>
-                <option value="10">Week 10</option>
-                <option value="11">Week 11</option>
-                <option value="12">Week 12</option>
-                <option value="13">Week 13</option>
-                <option value="14">Week 14</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:11px;font-weight:700;color:var(--gray-600);display:block;margin-bottom:4px">TERM:</label>
-              <select id="er-wk-term" class="form-control" onchange="RichVineApp.renderAdminWeeklyPerformance()" style="width:125px">
-                <option value="1st Term" selected>1st Term</option>
-                <option value="2nd Term">2nd Term</option>
-                <option value="3rd Term">3rd Term</option>
-              </select>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button class="btn-secondary" onclick="RichVineApp.exportWeeklyPerformanceCsv()">
-              <i class="fas fa-file-csv"></i> Export CSV
-            </button>
-            <button class="btn-primary" style="background:#d97706;border-color:#d97706" onclick="RichVineApp.printWeeklyPerformanceReport()">
-              <i class="fas fa-print"></i> Print Weekly Report
-            </button>
-          </div>
-        </div>
-        <div style="margin-top:10px;padding:8px 12px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;font-size:11px;color:#92400e;font-weight:600">
-          <i class="fas fa-info-circle"></i> Weekly assessments are monitored for class &amp; subject progress only and do <strong>not</strong> add up to terminal report card totals.
-        </div>
-      </div>
-
-      <!-- Weekly KPI Strip -->
-      <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));gap:12px">
-        <div class="kpi-card">
-          <div class="kpi-label">Records Matched</div>
-          <div class="kpi-value" id="er-wk-kpi-total">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Class Notes Submitted</div>
-          <div class="kpi-value" id="er-wk-kpi-notes" style="color:#059669">0%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">High Attentiveness</div>
-          <div class="kpi-value" id="er-wk-kpi-focus" style="color:#0284c7">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Avg Weekly Score</div>
-          <div class="kpi-value" id="er-wk-kpi-avg" style="color:#d97706">0 / 20</div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <h3 id="er-wk-table-title"><i class="fas fa-chart-line" style="color:#d97706"></i> &nbsp;Weekly Class &amp; Subject Performance</h3>
-        </div>
-        <div class="panel-body">
-          <div class="table-wrap">
-            <table id="er-weekly-table">
-              <thead>
-                <tr>
-                  <th style="width:40px;text-align:center">#</th>
-                  <th>Learner Name</th>
-                  <th>Reg No</th>
-                  <th>Class</th>
-                  <th>Subject</th>
-                  <th style="text-align:center">Week</th>
-                  <th style="text-align:center">Class Notes</th>
-                  <th style="text-align:center">Behaviour</th>
-                  <th style="text-align:center">Focus</th>
-                  <th style="text-align:center">Score (/20)</th>
-                  <th>Teacher Remark</th>
-                  <th>Teacher</th>
-                </tr>
-              </thead>
-              <tbody id="er-wk-tbody">
-                <tr><td colspan="12" class="empty-cell">No weekly performance records found for the selected filters.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
     
   <!-- ═══════════════ VIEW: SYSTEM SETTINGS & CONFIGURATION ═══════════════ -->
@@ -3468,6 +2722,12 @@
       </button>
       <button type="button" id="set-subtab-database-btn" class="btn-secondary" onclick="RichVineApp.switchSettingsSubTab('database')" style="font-size:12px">
         <i class="fas fa-database mr-1"></i> Cloud Sync & Backup
+      </button>
+      <button type="button" id="set-subtab-fee-sheet-btn" class="btn-secondary" onclick="RichVineApp.switchSettingsSubTab('fee-sheet')" style="font-size:12px">
+        <i class="fas fa-table mr-1"></i> Class Fee Sheet
+      </button>
+      <button type="button" id="set-subtab-rollover-btn" class="btn-secondary" data-perm="runRollover" onclick="RichVineApp.switchSettingsSubTab('rollover')" style="font-size:12px;border-color:#0284c7">
+        <i class="fas fa-exchange-alt mr-1"></i> Move Term / Session
       </button>
     </div>
 
@@ -3630,8 +2890,103 @@
         </div>
         <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:12px;padding:14px;font-size:11px;color:var(--gray-600)">
           <div style="font-weight:700;color:var(--gray-800);margin-bottom:4px"><i class="fas fa-shield-alt text-sky-500"></i> Active Backend Protection:</div>
-          Firestore Project: <strong class="text-sky-700">bursariq</strong> &bull; Sender ID: <strong class="text-sky-700">882141938065</strong> &bull; Collections Synced: <strong>16 Collections</strong>
+          Firestore Project: <strong class="text-sky-700">divine-light-c53a7</strong> &bull; Multi-Session Accounting &amp; Inventory Sync Active
         </div>
+      </div>
+    </div>
+
+    <!-- SubTab 5: Central Class Fee Sheet -->
+    <div id="set-panel-fee-sheet" class="settings-subpanel hidden space-y-4">
+      <div class="panel" style="background:var(--white);border-radius:var(--radius);padding:24px;border:1px solid var(--gray-200);box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+          <div>
+            <h3 style="font-size:15px;font-weight:700;color:var(--gray-900);margin:0"><i class="fas fa-table text-sky-600"></i> Central Class Fee Sheet</h3>
+            <p style="font-size:12px;color:var(--gray-500);margin-top:3px">Set Tuition &amp; Compulsory Bills once per class. Enrolling a learner or moving to a new term/session fills these amounts automatically.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="RichVineApp.saveClassFeeSheetForm()">
+            <i class="fas fa-save"></i> Save Class Fee Sheet
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Tuition (₦)</th>
+                <th>App. Form (₦)</th>
+                <th>Exam Fee (₦)</th>
+                <th>P.T.A (₦)</th>
+                <th>Uniform (₦)</th>
+                <th>Lesson (₦)</th>
+                <th>Medical (₦)</th>
+                <th>Practical (₦)</th>
+                <th>External / Mock (₦)</th>
+              </tr>
+            </thead>
+            <tbody id="class-fee-sheet-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SubTab 6: Move Term / Session Rollover Wizard -->
+    <div id="set-panel-rollover" class="settings-subpanel hidden space-y-4">
+      <div class="panel" style="background:var(--white);border-radius:var(--radius);padding:24px;border:1px solid var(--gray-200);box-shadow:var(--shadow)">
+        <h3 style="font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:8px;display:flex;align-items:center;gap:8px">
+          <i class="fas fa-exchange-alt text-sky-600"></i> Move Learners' Financial Records to Next Term / Session
+        </h3>
+        <p style="font-size:12px;color:var(--gray-600);margin-bottom:16px;line-height:1.5">
+          Safely archive the current term's balances into each learner's permanent <strong>Multi-Session Financial History</strong>, carry unpaid balances forward as Opening Arrears, transition New learners to Regular, and optionally promote classes or apply your Class Fee Sheet. <em>Withdrawn and Graduated learners are never altered or deleted.</em>
+        </p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px">
+          <div>
+            <label class="form-label">Current Active Period</label>
+            <input type="text" id="rollover-current-period" class="form-control" readonly style="background:#f1f5f9;font-weight:700">
+          </div>
+          <div>
+            <label class="form-label">Target Academic Session *</label>
+            <input type="text" id="rollover-target-session" class="form-control" placeholder="e.g. 2026/2027 or 2027/2028">
+          </div>
+          <div>
+            <label class="form-label">Target Term *</label>
+            <select id="rollover-target-term" class="form-control">
+              <option value="1st Term">1st Term</option>
+              <option value="2nd Term">2nd Term</option>
+              <option value="3rd Term">3rd Term</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:16px;font-size:12.5px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+            <input type="checkbox" id="rollover-carry-balances" checked>
+            Carry unpaid balance into Opening Arrears
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+            <input type="checkbox" id="rollover-new-to-regular" checked>
+            Convert New learners to Regular students
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+            <input type="checkbox" id="rollover-promote-classes">
+            Promote classes (New Session: Primary 1→2, SSS 3→Graduated)
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+            <input type="checkbox" id="rollover-apply-fee-sheet" checked>
+            Apply Central Class Fee Sheet to next term
+          </label>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <button type="button" class="btn-secondary" onclick="RichVineApp.runRolloverPreview()">
+            <i class="fas fa-eye"></i> Preview Rollover Impact
+          </button>
+          <button type="button" class="btn-primary" id="rollover-execute-btn" onclick="RichVineApp.confirmExecuteRollover()" style="background:#0284c7">
+            <i class="fas fa-check-double"></i> Confirm &amp; Move Records
+          </button>
+        </div>
+
+        <div id="rollover-preview-box" style="display:none;border-top:1px solid #e2e8f0;padding-top:14px"></div>
       </div>
     </div>
   </section>
@@ -3648,7 +3003,7 @@
             Powered by BursarIQ &bull; <span style="color:#059669">Every naira accounted for.</span>
           </div>
           <div style="font-size:11px;color:var(--gray-500)">
-            JAC MARY Group of School &mdash; Financial &amp; Academic Management System
+            JAC MARY Group of School &mdash; Financial, Accounting &amp; Inventory Web App
           </div>
         </div>
       </div>
@@ -3661,265 +3016,7 @@
       </div>
     </footer>
 
-<!-- ═══════════════ TUTORIAL & STAKEHOLDERS MODALS ═══════════════ -->
 
-<!-- Enrol Tutorial Student Modal -->
-<div id="modal-enroll-tutorial" class="modal-overlay hidden" onclick="if(event.target===this)RichVineApp.closeModal('modal-enroll-tutorial')">
-  <div class="modal" style="max-width:580px;border-radius:16px">
-    <div class="modal-header" style="background:linear-gradient(135deg, #1e293b, #0f172a);color:#fff;border-radius:16px 16px 0 0;padding:16px 20px">
-      <div>
-        <h3 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px" id="modal-tut-title">
-          <i class="fas fa-user-plus" style="color:#f59e0b"></i> Enrol Tutorial Student
-        </h3>
-        <p style="margin:2px 0 0;font-size:11px;color:#94a3b8">
-          Register learner for JSS 3 (BECE Exam) or SS 3 (WAEC Exam) preparation classes
-        </p>
-      </div>
-      <button class="modal-close" style="color:#fff" onclick="RichVineApp.closeModal('modal-enroll-tutorial')">&times;</button>
-    </div>
-    <form id="form-enroll-tutorial" onsubmit="RichVineApp.saveTutorialStudent(event)" style="padding:20px">
-      <input type="hidden" id="tut-edit-student-id">
-      
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">First Name <span style="color:#dc2626">*</span></label>
-          <input type="text" id="tut-first-name" class="form-control" required placeholder="e.g. Emmanuel">
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Last Name <span style="color:#dc2626">*</span></label>
-          <input type="text" id="tut-last-name" class="form-control" required placeholder="e.g. Adeleke">
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Tutorial Class <span style="color:#dc2626">*</span></label>
-          <select id="tut-class" class="form-control" required onchange="RichVineApp.onTutorialClassChange(this.value)">
-            <option value="SS 3">SS 3 (WAEC Exam Prep)</option>
-            <option value="JSS 3">JSS 3 (BECE Exam Prep)</option>
-          </select>
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Gender</label>
-          <select id="tut-gender" class="form-control">
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Monthly Tuition Fee (₦) <span style="color:#dc2626">*</span></label>
-          <input type="number" id="tut-monthly-fee" class="form-control" required min="1000" step="500" value="15000">
-          <span style="font-size:10px;color:var(--gray-500)">Standard: ₦15,000 (SS3) / ₦10,000 (JSS3)</span>
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Billing Start Month <span style="color:#dc2626">*</span></label>
-          <select id="tut-start-month" class="form-control" required>
-            <option value="october" selected>October 2026 (Launch Month)</option>
-            <option value="november">November 2026</option>
-            <option value="december">December 2026</option>
-            <option value="january">January 2027</option>
-            <option value="february">February 2027</option>
-            <option value="march">March 2027</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Student Phone / WhatsApp</label>
-          <input type="text" id="tut-phone" class="form-control" placeholder="080...">
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Regular School Attended</label>
-          <input type="text" id="tut-school-attended" class="form-control" placeholder="e.g. JAC MARY Group of School / External">
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Parent / Guardian Name</label>
-          <input type="text" id="tut-parent-name" class="form-control" placeholder="Mr / Mrs Adeleke">
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Parent Phone Number</label>
-          <input type="text" id="tut-parent-phone" class="form-control" placeholder="080...">
-        </div>
-      </div>
-
-      <div style="margin-bottom:16px">
-        <label class="form-label" style="font-weight:700">Notes / Remarks</label>
-        <textarea id="tut-notes" class="form-control" rows="2" placeholder="Optional notes (e.g. Science/Art focus, exam registration status)..."></textarea>
-      </div>
-
-      <div style="display:flex;justify-content:flex-end;gap:10px">
-        <button type="button" class="btn-secondary" onclick="RichVineApp.closeModal('modal-enroll-tutorial')">Cancel</button>
-        <button type="submit" class="btn-primary" style="background:#f59e0b;border-color:#d97706">
-          <i class="fas fa-check-circle"></i> Save Tutorial Learner
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Record Tutorial Payment Modal -->
-<div id="modal-record-tutorial-payment" class="modal-overlay hidden" onclick="if(event.target===this)RichVineApp.closeModal('modal-record-tutorial-payment')">
-  <div class="modal" style="max-width:580px;border-radius:16px">
-    <div class="modal-header" style="background:linear-gradient(135deg, #065f46, #047857);color:#fff;border-radius:16px 16px 0 0;padding:16px 20px">
-      <div>
-        <h3 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px">
-          <i class="fas fa-receipt"></i> Record Stakeholders / Tutorial Payment
-        </h3>
-        <p style="margin:2px 0 0;font-size:11px;color:#a7f3d0">
-          Monthly tuition, examination fee (BECE/WAEC/NECO), or special tutorial levies
-        </p>
-      </div>
-      <button class="modal-close" style="color:#fff" onclick="RichVineApp.closeModal('modal-record-tutorial-payment')">&times;</button>
-    </div>
-    <form id="form-record-tutorial-payment" onsubmit="RichVineApp.saveTutorialPayment(event)" style="padding:20px">
-      
-      <div style="margin-bottom:12px">
-        <label class="form-label" style="font-weight:700">Select Tutorial Learner <span style="color:#dc2626">*</span></label>
-        <select id="tut-pay-student" class="form-control" required onchange="RichVineApp.onTutorialPayStudentSelect(this.value)">
-          <option value="">-- Choose Tutorial Student --</option>
-          <!-- Populated via JS -->
-        </select>
-        <div id="tut-pay-student-info" style="font-size:11px;color:#0284c7;margin-top:4px;display:none"></div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Payment Category <span style="color:#dc2626">*</span></label>
-          <select id="tut-pay-category" class="form-control" required onchange="RichVineApp.onTutorialPaymentCategoryChange(this.value)">
-            <option value="monthly_tuition">Monthly Tutorial Tuition</option>
-            <option value="exam_fee">Examination Fee (BECE / WAEC / NECO / Mock)</option>
-            <option value="optional_special">Optional &amp; Logistics Levies</option>
-          </select>
-        </div>
-        <div id="tut-pay-month-wrap">
-          <label class="form-label" style="font-weight:700">Tuition Month <span style="color:#dc2626">*</span></label>
-          <select id="tut-pay-month" class="form-control">
-            <option value="october">October 2026 (Launch Month)</option>
-            <option value="november">November 2026</option>
-            <option value="december">December 2026</option>
-            <option value="january">January 2027</option>
-            <option value="february">February 2027</option>
-            <option value="march">March 2027</option>
-            <option value="april">April 2027</option>
-            <option value="may">May 2027</option>
-            <option value="june">June 2027</option>
-            <option value="july">July 2027</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Specific Exam / Optional Fee dropdown (visible when not monthly_tuition) -->
-      <div id="tut-pay-fee-spec-wrap" style="margin-bottom:12px;display:none">
-        <label class="form-label" style="font-weight:700">Specific Examination or Fee Purpose <span style="color:#dc2626">*</span></label>
-        <select id="tut-pay-fee-spec" class="form-control" onchange="RichVineApp.onTutorialFeeSpecChange(this.value)">
-          <option value="WAEC Examination Fee">WAEC Examination Fee (₦65,000)</option>
-          <option value="NECO Examination Fee">NECO Examination Fee (₦60,000)</option>
-          <option value="BECE Examination Fee">BECE Examination Fee (₦25,000)</option>
-          <option value="Mock Examination Fee">Mock Examination Fee (₦10,000)</option>
-          <option value="WAEC/NECO Practical &amp; Logistics">WAEC/NECO Practical &amp; Logistics (₦20,000)</option>
-          <option value="Tutorial Books &amp; Study Materials">Tutorial Books &amp; Study Materials (₦5,000)</option>
-          <option value="Intensive Camping Fee">Intensive Weekend Camping Fee (₦15,000)</option>
-          <option value="Other Special / Optional Fee">Other Special / Optional Fee</option>
-        </select>
-        <input type="text" id="tut-pay-custom-fee-name" class="form-control" style="margin-top:6px;display:none" placeholder="Type custom fee description...">
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Amount Paid (₦) <span style="color:#dc2626">*</span></label>
-          <input type="number" id="tut-pay-amount" class="form-control" required min="100" step="100" placeholder="e.g. 15000">
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Payment Method <span style="color:#dc2626">*</span></label>
-          <select id="tut-pay-method" class="form-control" required>
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cash">Cash to Bursar</option>
-            <option value="POS">POS Terminal</option>
-            <option value="Direct Deposit">Direct Bank Deposit</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div>
-          <label class="form-label" style="font-weight:700">Payment Date <span style="color:#dc2626">*</span></label>
-          <input type="date" id="tut-pay-date" class="form-control" required>
-        </div>
-        <div>
-          <label class="form-label" style="font-weight:700">Reference / Bank Transaction ID</label>
-          <input type="text" id="tut-pay-ref" class="form-control" placeholder="e.g. GTB/TRF/98234">
-        </div>
-      </div>
-
-      <div style="margin-bottom:14px">
-        <label class="form-label" style="font-weight:700">Remarks / Receipt Notes</label>
-        <input type="text" id="tut-pay-notes" class="form-control" placeholder="Optional notes for the receipt...">
-      </div>
-
-      <div style="margin-bottom:16px;background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;display:flex;align-items:center;gap:10px">
-        <input type="checkbox" id="tut-pay-print-check" checked style="width:16px;height:16px;accent-color:#059669;cursor:pointer">
-        <label for="tut-pay-print-check" style="font-size:12px;font-weight:600;color:#0f172a;cursor:pointer;margin:0">
-          Print official Stakeholders / Tutorial Receipt immediately after saving
-        </label>
-      </div>
-
-      <div style="display:flex;justify-content:flex-end;gap:10px">
-        <button type="button" class="btn-secondary" onclick="RichVineApp.closeModal('modal-record-tutorial-payment')">Cancel</button>
-        <button type="submit" class="btn-primary" style="background:#059669;border-color:#047857">
-          <i class="fas fa-check-circle"></i> Save &amp; Record Payment
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Tutorial Student Profile / Ledger Modal -->
-<div id="modal-tutorial-profile" class="modal-overlay hidden" onclick="if(event.target===this)RichVineApp.closeModal('modal-tutorial-profile')">
-  <div class="modal" style="max-width:680px;border-radius:16px">
-    <div class="modal-header" style="background:linear-gradient(135deg, #1e293b, #0f172a);color:#fff;border-radius:16px 16px 0 0;padding:16px 20px">
-      <div style="display:flex;align-items:center;gap:12px">
-        <div style="width:42px;height:42px;border-radius:50%;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px" id="tut-prof-avatar">T</div>
-        <div>
-          <h3 style="margin:0;font-size:16px" id="tut-prof-name">Tutorial Learner</h3>
-          <p style="margin:2px 0 0;font-size:11px;color:#94a3b8" id="tut-prof-class">SS 3 (WAEC Exam Prep) &bull; Reg: TUT/2026/001</p>
-        </div>
-      </div>
-      <button class="modal-close" style="color:#fff" onclick="RichVineApp.closeModal('modal-tutorial-profile')">&times;</button>
-    </div>
-    <div style="padding:20px;max-height:80vh;overflow-y:auto" id="tut-prof-body">
-      <!-- Populated via JS -->
-    </div>
-  </div>
-</div>
-
-<!-- Stakeholders Revenue Breakdown Modal -->
-<div id="modal-stakeholders-breakdown" class="modal-overlay hidden" onclick="if(event.target===this)RichVineApp.closeModal('modal-stakeholders-breakdown')">
-  <div class="modal" style="max-width:760px;border-radius:16px">
-    <div class="modal-header" style="background:linear-gradient(135deg, #78350f, #b45309);color:#fff;border-radius:16px 16px 0 0;padding:18px 22px">
-      <div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <i class="fas fa-handshake" style="font-size:18px;color:#fde68a"></i>
-          <h3 style="margin:0;font-size:17px;font-weight:800">Stakeholders Revenue Portfolio &amp; Breakdown</h3>
-          <span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700">Official Ledger</span>
-        </div>
-        <p style="margin:3px 0 0;font-size:11px;color:#fef3c7">
-          Revenue from Tutorial Division (JSS 3 BECE &amp; SS 3 WAEC) &bull; Excluded from regular School Fees &bull; Included in Total School Revenue
-        </p>
-      </div>
-      <button class="modal-close" style="color:#fff" onclick="RichVineApp.closeModal('modal-stakeholders-breakdown')">&times;</button>
-    </div>
-    <div style="padding:22px;max-height:80vh;overflow-y:auto" id="stakeholders-breakdown-body">
-      <!-- Populated via JS -->
-    </div>
-  </div>
-</div>
 
 </main>
 
@@ -4741,6 +3838,9 @@
       <!-- Class Specific Fee Schedule Checklist (SS3 / JSS3) -->
       <div id="profile-class-fee-schedule" style="margin-top:14px"></div>
 
+      <h4 style="margin:18px 0 10px;font-size:13px;font-weight:700"><i class="fas fa-archive" style="color:var(--sky)"></i> Multi-Session Financial Archive (Permanent Ledger)</h4>
+      <div id="profile-financial-history" style="margin-bottom:14px"></div>
+
       <h4 style="margin:18px 0 10px;font-size:13px;font-weight:700">Payment Audit History</h4>
       <div id="profile-payment-history"></div>
     </div>
@@ -5456,253 +4556,62 @@ Ibrahim Zainab Folashade, JSS 2A, Female, Alhaji Ibrahim, 08034567892, 12 Imoro 
 </div>
 
 
-<!-- In-app Confirm Dialog -->
-<div class="modal-overlay hidden" id="modal-add-teacher">
-  <div class="modal-box" style="max-width:520px">
+<!-- Change Learner Status Modal (Non-Destructive: Preserves All Financial History) -->
+<div class="modal-overlay hidden" id="modal-student-status">
+  <div class="modal-box" style="max-width:480px">
     <div class="modal-header">
-      <h3 id="modal-teacher-title"><i class="fas fa-user-plus" style="color:#f59e0b"></i> Generate Teacher Login</h3>
-      <button class="modal-close" onclick="RichVineApp.closeModal('modal-add-teacher')">&times;</button>
+      <h3><i class="fas fa-user-tag" style="color:var(--sky)"></i> &nbsp;Update Learner Status</h3>
+      <button class="modal-close" onclick="RichVineApp.closeModal('modal-student-status')">&times;</button>
     </div>
-    <form id="form-teacher-modal" onsubmit="event.preventDefault(); RichVineApp.saveTeacherModal();">
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
-        <input type="hidden" id="tch-form-id">
-        <div>
-          <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Full Name *</label>
-          <input type="text" id="tch-form-name" class="form-control" required placeholder="e.g. Mr. Olawale Adeyemi">
+    <form id="student-status-form" onsubmit="RichVineApp.handleStudentStatusSubmit(event)">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+        <input type="hidden" id="status-modal-student-id">
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;font-size:12px;color:#166534">
+          <i class="fas fa-shield-alt"></i> &nbsp;<strong>Permanent Ledger Guarantee:</strong> Changing a learner to <em>Graduated</em>, <em>Withdrawn</em>, or <em>Inactive</em> keeps 100% of their receipts, balances, and multi-session financial history intact.
         </div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a" id="status-modal-student-name">—</div>
         <div>
-          <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Phone Number (Login Username) *</label>
-          <input type="tel" id="tch-form-phone" class="form-control" required placeholder="e.g. 08012345671">
-        </div>
-        <div>
-          <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Staff Appointment Role *</label>
-          <select id="tch-form-role" class="form-control">
-            <option value="Class & Subject Teacher">Class & Subject Teacher (Both)</option>
-            <option value="Class Teacher">Class Teacher Only</option>
-            <option value="Subject Teacher">Subject Teacher Only</option>
+          <label class="form-label">New Status *</label>
+          <select id="status-modal-value" class="form-control" required>
+            <option value="Active">Active (Currently Enrolled)</option>
+            <option value="Graduated">Graduated (Alumni — Records Kept)</option>
+            <option value="Withdrawn">Withdrawn (Left School — Records Kept)</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Inactive">Inactive</option>
           </select>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Assigned Class (Roll Call)</label>
-            <select id="tch-form-class" class="form-control">
-              <option value="">None (Subject Specialist Only)</option>
-              <optgroup label="Primary Section">
-                <option value="Creche / Preparatory I">Creche / Preparatory I</option>
-                <option value="Preparatory II">Preparatory II</option>
-                <option value="Nursery I">Nursery I</option>
-                <option value="Nursery II">Nursery II</option>
-                <option value="Primary 1">Primary 1</option>
-                <option value="Primary 2">Primary 2</option>
-                <option value="Primary 3">Primary 3</option>
-                <option value="Primary 4">Primary 4</option>
-                <option value="Primary 5">Primary 5</option>
-              </optgroup>
-              <optgroup label="Junior Secondary Section">
-                <option value="JSS 1">JSS 1</option>
-                <option value="JSS 2">JSS 2</option>
-                <option value="JSS 3">JSS 3</option>
-              </optgroup>
-              <optgroup label="Senior Secondary (Grade Class Teachers)">
-                <option value="SS 1 (Art, Commercial, Science)">SS 1 (Art, Commercial, Science)</option>
-                <option value="SS 2 (Art, Commercial, Science)">SS 2 (Art, Commercial, Science)</option>
-                <option value="SS 3 (Art, Commercial, Science)">SS 3 (Art, Commercial, Science)</option>
-              </optgroup>
-              <optgroup label="Senior Secondary (Departmental Arms)">
-                <option value="SSS 1 Science">SSS 1 Science</option>
-                <option value="SSS 1 Art">SSS 1 Art</option>
-                <option value="SSS 1 Commercial">SSS 1 Commercial</option>
-                <option value="SSS 2 Science">SSS 2 Science</option>
-                <option value="SSS 2 Art">SSS 2 Art</option>
-                <option value="SSS 2 Commercial">SSS 2 Commercial</option>
-                <option value="SSS 3 Science">SSS 3 Science</option>
-                <option value="SSS 3 Art">SSS 3 Art</option>
-                <option value="SSS 3 Commercial">SSS 3 Commercial</option>
-              </optgroup>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Status</label>
-            <select id="tch-form-status" class="form-control">
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
-          </div>
-        </div>
         <div>
-          <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Teaching Subject(s)</label>
-          <input type="text" id="tch-form-subjects" class="form-control" placeholder="e.g. Mathematics, Physics, Chemistry">
-        </div>
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700)">
-              <i class="fas fa-layer-group" style="color:#0284c7"></i> Classes Offering These Subjects (Subject Arms) *
-            </label>
-            <span id="tch-classes-counter" class="badge" style="background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px">
-              0 selected
-            </span>
-          </div>
-          
-          <!-- Quick action selector toolbar -->
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:3px 8px;font-weight:600" onclick="RichVineApp.quickSelectTeacherClasses('primary')">
-              + All Primary
-            </button>
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:3px 8px;font-weight:600" onclick="RichVineApp.quickSelectTeacherClasses('junior')">
-              + All Junior
-            </button>
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:3px 8px;font-weight:600" onclick="RichVineApp.quickSelectTeacherClasses('senior')">
-              + All Senior
-            </button>
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:3px 8px;font-weight:600" onclick="RichVineApp.quickSelectTeacherClasses('all')">
-              Select All
-            </button>
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:3px 8px;color:#dc2626;font-weight:600" onclick="RichVineApp.quickSelectTeacherClasses('clear')">
-              Clear
-            </button>
-          </div>
-
-          <!-- Multi-select chips container -->
-          <div id="tch-classes-picker" style="max-height:190px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;display:flex;flex-direction:column;gap:10px">
-            <!-- Primary Section -->
-            <div>
-              <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">
-                Primary Section
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Creche / Preparatory I" onclick="RichVineApp.toggleTeacherClassChip(this)">Creche / Preparatory I</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Preparatory II" onclick="RichVineApp.toggleTeacherClassChip(this)">Preparatory II</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Nursery I" onclick="RichVineApp.toggleTeacherClassChip(this)">Nursery I</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Nursery II" onclick="RichVineApp.toggleTeacherClassChip(this)">Nursery II</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Primary 1" onclick="RichVineApp.toggleTeacherClassChip(this)">Primary 1</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Primary 2" onclick="RichVineApp.toggleTeacherClassChip(this)">Primary 2</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Primary 3" onclick="RichVineApp.toggleTeacherClassChip(this)">Primary 3</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Primary 4" onclick="RichVineApp.toggleTeacherClassChip(this)">Primary 4</button>
-                <button type="button" class="tch-class-chip" data-section="primary" data-class="Primary 5" onclick="RichVineApp.toggleTeacherClassChip(this)">Primary 5</button>
-              </div>
-            </div>
-
-            <!-- Junior Secondary Section -->
-            <div>
-              <div style="font-size:11px;font-weight:800;color:#0284c7;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">
-                Junior Secondary Section
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">
-                <button type="button" class="tch-class-chip" data-section="junior" data-class="JSS 1" onclick="RichVineApp.toggleTeacherClassChip(this)">JSS 1</button>
-                <button type="button" class="tch-class-chip" data-section="junior" data-class="JSS 2" onclick="RichVineApp.toggleTeacherClassChip(this)">JSS 2</button>
-                <button type="button" class="tch-class-chip" data-section="junior" data-class="JSS 3" onclick="RichVineApp.toggleTeacherClassChip(this)">JSS 3</button>
-              </div>
-            </div>
-
-            <!-- Senior Secondary Section -->
-            <div>
-              <div style="font-size:11px;font-weight:800;color:#7c3aed;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">
-                Senior Secondary Section
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SS 1 (Art, Commercial, Science)" onclick="RichVineApp.toggleTeacherClassChip(this)">SS 1 (All Arms)</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 1 Science" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 1 Science</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 1 Art" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 1 Art</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 1 Commercial" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 1 Commercial</button>
-
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SS 2 (Art, Commercial, Science)" onclick="RichVineApp.toggleTeacherClassChip(this)">SS 2 (All Arms)</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 2 Science" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 2 Science</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 2 Art" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 2 Art</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 2 Commercial" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 2 Commercial</button>
-
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SS 3 (Art, Commercial, Science)" onclick="RichVineApp.toggleTeacherClassChip(this)">SS 3 (All Arms)</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 3 Science" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 3 Science</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 3 Art" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 3 Art</button>
-                <button type="button" class="tch-class-chip" data-section="senior" data-class="SSS 3 Commercial" onclick="RichVineApp.toggleTeacherClassChip(this)">SSS 3 Commercial</button>
-              </div>
-            </div>
-          </div>
-          <!-- Hidden input keeping comma-separated list synced -->
-          <input type="hidden" id="tch-form-assigned-classes">
-          <p style="font-size:11px;color:var(--gray-500);margin-top:4px">
-            Click/tap any class above to assign. Selected classes turn solid blue with a checkmark. Multiple classes can be selected.
-          </p>
-        </div>
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700)">Unique Portal Password *</label>
-            <button type="button" class="btn-secondary" style="font-size:10px;padding:2px 8px" onclick="RichVineApp.generateTeacherPassword()">
-              <i class="fas fa-random"></i> Generate New
-            </button>
-          </div>
-          <div style="position:relative">
-            <input type="text" id="tch-form-password" class="form-control" required style="font-family:monospace;font-weight:700;letter-spacing:1px;color:#0284c7">
-          </div>
-          <p style="font-size:11px;color:var(--gray-500);margin-top:4px">Provide this phone number and password to the teacher to access their portal.</p>
+          <label class="form-label">Reason / Note (Optional)</label>
+          <input type="text" id="status-modal-note" class="form-control" placeholder="e.g. Transferred out, Completed SSS 3, etc.">
         </div>
       </div>
-      <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px">
-        <button type="button" class="btn-secondary" onclick="RichVineApp.closeModal('modal-add-teacher')">Cancel</button>
-        <button type="submit" class="btn-primary" style="background:#f59e0b;border-color:#f59e0b">Save Credentials</button>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="RichVineApp.closeModal('modal-student-status')">Cancel</button>
+        <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save Status</button>
       </div>
     </form>
   </div>
 </div>
 
-<div class="modal-overlay hidden" id="modal-add-score">
-  <div class="modal-box" style="max-width:480px">
+<!-- iOS Install Guide Modal -->
+<div class="modal-overlay hidden" id="modal-pwa-ios">
+  <div class="modal-box" style="max-width:440px">
     <div class="modal-header">
-      <h3><i class="fas fa-pen-alt" style="color:#a855f7"></i> Enter Academic Score</h3>
-      <button class="modal-close" onclick="RichVineApp.closeModal('modal-add-score')">&times;</button>
+      <h3><i class="fab fa-apple" style="color:#0f172a"></i> &nbsp;Install on iPhone / iPad</h3>
+      <button class="modal-close" onclick="RichVineApp.closeModal('modal-pwa-ios')">&times;</button>
     </div>
-    <form id="form-score-modal" onsubmit="event.preventDefault(); RichVineApp.saveScoreModal();">
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
-        <div>
-          <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Student *</label>
-          <select id="score-form-student" class="form-control" required></select>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Subject *</label>
-            <select id="score-form-subject" class="form-control" required>
-              <option value="Mathematics">Mathematics</option>
-              <option value="English Language">English Language</option>
-              <option value="Biology">Biology</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Economics">Economics</option>
-              <option value="Government">Government</option>
-              <option value="Commerce">Commerce</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Term *</label>
-            <select id="score-form-term" class="form-control" required>
-              <option value="1st Term">1st Term</option>
-              <option value="2nd Term">2nd Term</option>
-              <option value="3rd Term">3rd Term</option>
-            </select>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px">
-          <div>
-            <label style="font-size:11px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">CA 1 (Max 20)</label>
-            <input type="number" id="score-form-ca1" min="0" max="20" class="form-control" value="0" required oninput="RichVineApp.calcScoreModalTotal()">
-          </div>
-          <div>
-            <label style="font-size:11px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">CA 2 (Max 20)</label>
-            <input type="number" id="score-form-ca2" min="0" max="20" class="form-control" value="0" required oninput="RichVineApp.calcScoreModalTotal()">
-          </div>
-          <div>
-            <label style="font-size:11px;font-weight:700;color:var(--gray-700);display:block;margin-bottom:4px">Exam (Max 60)</label>
-            <input type="number" id="score-form-exam" min="0" max="60" class="form-control" value="0" required oninput="RichVineApp.calcScoreModalTotal()">
-          </div>
-        </div>
-        <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:12px;font-weight:700;color:var(--gray-600)">Computed Total & Grade:</span>
-          <span id="score-modal-computed" style="font-size:14px;font-weight:800;color:#0284c7">0 / 100 — F9</span>
-        </div>
-      </div>
-      <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px">
-        <button type="button" class="btn-secondary" onclick="RichVineApp.closeModal('modal-add-score')">Cancel</button>
-        <button type="submit" class="btn-primary" style="background:#a855f7;border-color:#a855f7">Save Score</button>
-      </div>
-    </form>
+    <div class="modal-body" style="font-size:13px;line-height:1.6;color:#334155">
+      <p style="margin-bottom:10px">Install <strong>JAC MARY Bursary &amp; Accounting</strong> as a standalone app on iOS:</p>
+      <ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px">
+        <li>Open this portal in <strong>Safari</strong>.</li>
+        <li>Tap the <strong>Share</strong> icon (<i class="fas fa-share-square" style="color:#0284c7"></i>) at the bottom or top toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> in the top-right corner.</li>
+      </ol>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-primary" onclick="RichVineApp.closeModal('modal-pwa-ios')">Got It</button>
+    </div>
   </div>
 </div>
 
@@ -5740,7 +4649,6 @@ Ibrahim Zainab Folashade, JSS 2A, Female, Alhaji Ibrahim, 08034567892, 12 Imoro 
           onStudentsChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
           onPaymentsChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
           onExpensesChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
-          onCbtChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
           onStaffChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
           onSalariesChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); },
           onStaffLoansChange: () => { if (window.RichVineApp) window.RichVineApp.refreshCurrentTab(); }
@@ -5779,6 +4687,12 @@ Ibrahim Zainab Folashade, JSS 2A, Female, Alhaji Ibrahim, 08034567892, 12 Imoro 
       }
     });
   });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 </script>
 
 </body>

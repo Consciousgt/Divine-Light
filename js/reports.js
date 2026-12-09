@@ -7,6 +7,16 @@ const RichVineReports = (() => {
   const school = (typeof window !== 'undefined' && window.BURSARIQ_CONFIG && window.BURSARIQ_CONFIG.schoolName) ? window.BURSARIQ_CONFIG.schoolName : 'JAC MARY GROUP OF SCHOOL';
   const addr     = "5-7 Olukayode Street, Imoro, Ogijo, Shagamu - Ikorodu Road, Shagamu, Ogun State";
 
+  function _getGlobalPeriodFilter() {
+    if (typeof document === "undefined") return {};
+    const session = document.getElementById("global-session-filter")?.value || "";
+    const term = document.getElementById("global-term-filter")?.value || "";
+    const out = {};
+    if (session && session !== "All") out.session = session;
+    if (term && term !== "All") out.term = term;
+    return out;
+  }
+
   // ── Date range helpers ──────────────────────────────────────────────────
   function getDateRange(timeframe) {
     const now = new Date();
@@ -285,18 +295,41 @@ const RichVineReports = (() => {
   function printStudentStatement(studentId) {
     const student = RichVineDB.getStudentById(studentId);
     if (!student) return alert("Student not found.");
-    const payments = RichVineDB.getPayments({ studentId });
+    const periodFilter = _getGlobalPeriodFilter();
+    const payments = RichVineDB.getPayments({ studentId, ...periodFilter });
     const config   = RichVineDB.getConfig();
-    const bal      = RichVineDB.getStudentBalance(studentId);
+    const bal      = RichVineDB.getStudentBalance(studentId, periodFilter);
+    const periodSubtitle = (periodFilter.session || config.currentSession) + (periodFilter.term ? ` · ${periodFilter.term}` : " · All Terms");
+    const statusLabel = student.status || "Active";
+    const statusColor = statusLabel === "Active" ? "#15803d" : statusLabel === "Graduated" ? "#0369a1" : "#b45309";
 
     const rows = payments.map(p => `<tr>
-      <td>${p.receiptNo}</td><td>${p.date}</td><td><b>${p.categoryName}</b></td>
+      <td>${p.receiptNo}</td><td>${p.date}</td>
+      <td style="font-size:11.5px;color:#475569">${p.session || "—"}<br><small>${p.term || "—"}</small></td>
+      <td><b>${p.categoryName}</b></td>
       <td style="color:#475569;font-size:12px">${p.description || '—'}</td>
       <td style="color:green;font-weight:600">${currency}${Number(p.amount).toLocaleString()}</td>
       <td style="color:#b45309">${p.arrearsDeducted > 0 ? currency + Number(p.arrearsDeducted).toLocaleString() : '—'}</td>
       <td style="color:green">${p.termFeePaid > 0 ? currency + Number(p.termFeePaid).toLocaleString() : '—'}</td>
       <td>${p.paymentMethod}</td>
-    </tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:#888">No payment records yet</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="9" style="text-align:center;color:#888">No payment records for this selection</td></tr>`;
+
+    const history = Array.isArray(student.financialHistory) ? student.financialHistory : [];
+    const historyHtml = history.length ? `
+      <h3 style="font-size:14px;margin:20px 0 10px">Past Term &amp; Session Financial Archive</h3>
+      <table style="margin-bottom:18px">
+        <tr><th>Session</th><th>Term</th><th>Class</th><th>Status</th><th>Tuition Fee</th><th>Paid</th><th>Closing Arrears</th><th>Rolled Over</th></tr>
+        ${history.map(h => `<tr>
+          <td><b>${h.session || "—"}</b></td>
+          <td>${h.term || "—"}</td>
+          <td>${h.className || h.classAtTime || "—"}</td>
+          <td>${h.status || "Active"}</td>
+          <td>${currency}${Number(h.termFee ?? h.termFeeExpected ?? 0).toLocaleString()}</td>
+          <td style="color:green;font-weight:600">${currency}${Number(h.termFeePaid || 0).toLocaleString()}</td>
+          <td style="color:#b91c1c;font-weight:600">${currency}${Number(h.closingBalance ?? h.arrearsCarried ?? 0).toLocaleString()}</td>
+          <td style="font-size:11.5px;color:#64748b">${(h.recordedAt || h.rolledOverAt || "").slice(0, 10) || "—"}</td>
+        </tr>`).join("")}
+      </table>` : "";
 
     const html = `<!DOCTYPE html><html><head><title>Account Statement - ${student.firstName} ${student.lastName}</title>
     <style>
@@ -317,14 +350,14 @@ const RichVineReports = (() => {
     </style></head><body>
     <div class="page">
       <h1>${school} — Complete Learner Account Statement</h1>
-      <h2>Academic Session: ${config.currentSession} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString("en-GB")}</h2>
+      <h2>Period: ${periodSubtitle} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString("en-GB")}</h2>
       <div class="info-grid">
         <div class="info-item"><b>Learner:</b> ${student.firstName} ${student.lastName}</div>
         <div class="info-item"><b>Reg. No:</b> ${student.regNo}</div>
         <div class="info-item"><b>Class:</b> ${student.currentClass}</div>
+        <div class="info-item"><b>Status:</b> <span style="color:${statusColor};font-weight:700">${statusLabel}</span> (${student.learnerType || "Regular"})</div>
         <div class="info-item"><b>Section:</b> ${window.getSectionByClass?.(student.currentClass)?.name || "—"}</div>
-        <div class="info-item"><b>Parent:</b> ${student.parentName}</div>
-        <div class="info-item"><b>Phone:</b> ${student.parentPhone}</div>
+        <div class="info-item"><b>Parent:</b> ${student.parentName} (${student.parentPhone || "—"})</div>
       </div>
 
       <div class="bal-cards" style="grid-template-columns:repeat(5,1fr)">
@@ -352,13 +385,14 @@ const RichVineReports = (() => {
 
       <h3 style="font-size:14px;margin-bottom:10px">Payment History</h3>
       <table>
-        <tr><th>Receipt No</th><th>Date</th><th>Category</th><th>Amount Paid</th><th>Arrears Deducted</th><th>Term Fee Paid</th><th>Method</th></tr>
+        <tr><th>Receipt No</th><th>Date</th><th>Session / Term</th><th>Category</th><th>Description</th><th>Amount Paid</th><th>Arrears Deducted</th><th>Term Fee Paid</th><th>Method</th></tr>
         ${rows}
         <tr style="background:#0080c8;color:#fff;font-weight:700">
-          <td colspan="3">TOTAL COLLECTED (${payments.length} transactions)</td>
-          <td colspan="4">${currency}${bal.totalPaidAll.toLocaleString()}</td>
+          <td colspan="5">TOTAL COLLECTED (${payments.length} transactions)</td>
+          <td colspan="4">${currency}${payments.reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString()}</td>
         </tr>
       </table>
+      ${historyHtml}
 
       <div style="text-align:center;margin-top:20px">
         <button onclick="window.print()" class="no-print" style="padding:10px 28px;background:#0080c8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600">🖨 Print Statement</button>
@@ -371,7 +405,9 @@ const RichVineReports = (() => {
   // ── CSV Export (Payments) ───────────────────────────────────────────────
   function downloadPaymentsCSV(timeframe, sectionId, classFilter, categoryFilter) {
     const { startDate, endDate, label } = getDateRange(timeframe);
+    const periodFilter = _getGlobalPeriodFilter();
     const filter = {
+      ...periodFilter,
       ...(startDate ? { startDate, endDate } : {}),
       ...(sectionId && sectionId !== "All" ? { section: sectionId } : {}),
       ...(classFilter && classFilter !== "All" ? { class: classFilter } : {}),
@@ -479,7 +515,9 @@ const RichVineReports = (() => {
 
     const { startDate, endDate, label } = getDateRange(timeframe);
     const config = RichVineDB.getConfig();
+    const periodFilter = _getGlobalPeriodFilter();
     const filter = {
+      ...periodFilter,
       ...(startDate ? { startDate, endDate } : {}),
       ...(sectionId && sectionId !== "All" ? { section: sectionId } : {}),
       ...(classFilter && classFilter !== "All" ? { class: classFilter } : {}),
@@ -621,12 +659,14 @@ const RichVineReports = (() => {
   function printOverviewStatement(timeframe, sectionId) {
     const { startDate, endDate, label } = getDateRange(timeframe);
     const config = RichVineDB.getConfig();
+    const periodFilter = _getGlobalPeriodFilter();
     const filter = {
+      ...periodFilter,
       ...(startDate ? { startDate, endDate } : {}),
       ...(sectionId && sectionId !== "All" ? { section: sectionId } : {})
     };
     const summary = RichVineDB.getFinancialSummary(filter);
-    const overallSummary = RichVineDB.getFinancialSummary(startDate ? { startDate, endDate } : {});
+    const overallSummary = RichVineDB.getFinancialSummary({ ...periodFilter, ...(startDate ? { startDate, endDate } : {}) });
     const sections = window.SCHOOL_SECTIONS || {};
 
     const fmt = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -637,7 +677,7 @@ const RichVineReports = (() => {
 
     for (const [key, sec] of Object.entries(sections)) {
       if (sectionId && sectionId !== "All" && sectionId !== key) continue;
-      const secSummary = RichVineDB.getFinancialSummary({ ...(startDate ? { startDate, endDate } : {}), section: key });
+      const secSummary = RichVineDB.getFinancialSummary({ ...periodFilter, ...(startDate ? { startDate, endDate } : {}), section: key });
       totalDirect += (secSummary.directExpenses || 0);
       totalOverhead += (secSummary.allocatedOverhead || 0);
       const profitColor = secSummary.netProfit >= 0 ? "#15803d" : "#dc2626";
@@ -652,7 +692,7 @@ const RichVineReports = (() => {
       </tr>`;
     }
 
-    const genSummary = RichVineDB.getFinancialSummary({ ...(startDate ? { startDate, endDate } : {}), section: "general" });
+    const genSummary = RichVineDB.getFinancialSummary({ ...periodFilter, ...(startDate ? { startDate, endDate } : {}), section: "general" });
 
     let generalRow = "";
     if (!sectionId || sectionId === "All" || sectionId === "general") {
@@ -2418,11 +2458,13 @@ const RichVineReports = (() => {
 
     const { startDate, endDate, label } = getDateRange(timeframe);
     const config = RichVineDB.getConfig();
+    const periodFilter = _getGlobalPeriodFilter();
     // category may be 'All', a single string, or an array of strings (multi-select)
     const categoryList = Array.isArray(category)
       ? category
       : (category && category !== 'All' && category !== 'All Categories' ? [category] : []);
     const baseFilter = {
+      ...periodFilter,
       ...(startDate ? { startDate, endDate } : {}),
       ...(period   && period   !== 'All' ? { period }   : {}),
       ...(section  && section  !== 'All' ? { section }  : {})
@@ -4754,8 +4796,69 @@ const RichVineReports = (() => {
     printHtmlDocument(html, 'Stakeholders Revenue Portfolio Report');
   }
 
+  // ── Print Daily Cashbook Reconciliation ───────────────────────────────────
+  function printDailyCashbook(dateStr = null) {
+    const cb = RichVineDB.getDailyCashbook(dateStr);
+    const config = RichVineDB.getConfig();
+    const payments = RichVineDB.getPayments({ startDate: cb.date, endDate: cb.date });
+    const expenses = RichVineDB.getExpenses({ startDate: cb.date, endDate: cb.date });
+    const fmt = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const payRows = payments.map(p => `<tr>
+      <td style="font-family:monospace">${p.receiptNo}</td>
+      <td><b>${p.studentName}</b> <small style="color:#64748b">(${p.studentClass})</small></td>
+      <td>${p.categoryName || "—"}</td>
+      <td>${p.paymentMethod || "Cash"}</td>
+      <td style="text-align:right;color:#15803d;font-weight:700">${currency}${fmt(p.amount)}</td>
+    </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b">No inflows recorded on ${cb.date}</td></tr>`;
+
+    const expRows = expenses.map(e => `<tr>
+      <td>${e.description || "—"}</td>
+      <td>${e.category || "—"}</td>
+      <td>${e.accountName || e.section || "General"}</td>
+      <td style="text-align:right;color:#dc2626;font-weight:700">${currency}${fmt(e.amount)}</td>
+    </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:#64748b">No outflows recorded on ${cb.date}</td></tr>`;
+
+    const html = `<!DOCTYPE html><html><head><title>Daily Cashbook - ${cb.date}</title>
+    <style>
+      body{font-family:'Segoe UI',sans-serif;color:#1e293b;background:#f4f7fb;margin:0}
+      .page{max-width:900px;margin:20px auto;background:#fff;padding:28px;border-radius:10px}
+      h1{color:#0080c8;margin:0 0 4px;font-size:20px}
+      h2{margin:0 0 18px;font-size:13px;color:#64748b;font-weight:400}
+      .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+      .box{padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
+      .box .lbl{font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700}
+      .box .val{font-size:18px;font-weight:800;margin-top:4px}
+      table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:20px}
+      th{background:#0f172a;color:#fff;padding:8px;text-align:left}
+      td{padding:7px 8px;border-bottom:1px solid #e2e8f0}
+      @media print{.no-print{display:none}.page{margin:0}}
+    </style></head><body>
+    <div class="page">
+      <h1>${school} — Daily Cashbook &amp; Till Reconciliation</h1>
+      <h2>Date: ${cb.date} &nbsp;|&nbsp; ${config.currentTerm || ""} (${config.currentSession || ""}) &nbsp;|&nbsp; Printed: ${new Date().toLocaleString("en-GB")}</h2>
+      <div class="grid">
+        <div class="box"><div class="lbl">Physical Cash In</div><div class="val" style="color:#15803d">${currency}${fmt(cb.cashIn)}</div></div>
+        <div class="box"><div class="lbl">Bank Transfers</div><div class="val" style="color:#0369a1">${currency}${fmt(cb.transferIn)}</div></div>
+        <div class="box"><div class="lbl">POS / Card / Other</div><div class="val" style="color:#6d28d9">${currency}${fmt(cb.posIn + cb.otherIn)}</div></div>
+        <div class="box"><div class="lbl">Total Day Inflow (${cb.paymentCount})</div><div class="val" style="color:#15803d">${currency}${fmt(cb.totalIn)}</div></div>
+        <div class="box"><div class="lbl">Total Day Expenses (${cb.expenseCount})</div><div class="val" style="color:#dc2626">${currency}${fmt(cb.totalOut)}</div></div>
+        <div class="box" style="background:#ecfdf5;border-color:#10b981"><div class="lbl">Net Cash in Hand (Cash In − Out)</div><div class="val" style="color:#047857">${currency}${fmt(cb.netCashInHand)}</div></div>
+      </div>
+      <h3 style="font-size:14px;margin-bottom:8px">Cash &amp; Bank Receipts (${cb.paymentCount})</h3>
+      <table><tr><th>Receipt</th><th>Learner</th><th>Category</th><th>Method</th><th style="text-align:right">Amount</th></tr>${payRows}</table>
+      <h3 style="font-size:14px;margin-bottom:8px">Disbursements &amp; Expenses (${cb.expenseCount})</h3>
+      <table><tr><th>Description</th><th>Category</th><th>Account</th><th style="text-align:right">Amount</th></tr>${expRows}</table>
+      <div style="text-align:center;margin-top:16px">
+        <button onclick="window.print()" class="no-print" style="padding:10px 26px;background:#0080c8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700">Print Cashbook Sheet</button>
+      </div>
+    </div></body></html>`;
+    printHtmlDocument(html, `Daily Cashbook - ${cb.date}`);
+  }
+
   return {
     printHtmlDocument,
+    printDailyCashbook,
     printReceipt,
     downloadPaymentsCSV,
     downloadExpensesCSV,
