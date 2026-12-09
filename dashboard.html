@@ -3353,6 +3353,38 @@
               <strong id="edit-s-clearance-total" style="color:#0c4a6e;font-size:14px">₦0.00</strong>
             </div>
           </div>
+          <div class="form-group full" id="edit-s-settlement-box" style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:12px">
+              <div><span style="color:#166534">Already Paid So Far:</span> <strong id="edit-s-paid-so-far" style="color:#15803d">₦0.00</strong></div>
+              <div><span style="color:#166534">Remaining to Clear All Set Fees:</span> <strong id="edit-s-remaining-total" style="color:#b91c1c;font-size:13.5px">₦0.00</strong></div>
+            </div>
+            <label style="font-size:12.5px;color:#15803d;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px">
+              <input type="checkbox" id="edit-s-fully-paid" onchange="RichVineApp.toggleEditStudentFullyPaid(this)" style="cursor:pointer;width:16px;height:16px">
+              Already Fully Paid — Pay all remaining fees set for this learner
+            </label>
+            <div id="edit-s-include-upcoming-wrap" style="display:none;margin-top:6px;padding-left:24px">
+              <label style="font-size:11.5px;color:#b45309;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+                <input type="checkbox" id="edit-s-include-upcoming" onchange="RichVineApp.updateEditStudentClearanceTotal()" style="cursor:pointer">
+                Also include upcoming external exams stated above
+              </label>
+            </div>
+            <div id="edit-s-pay-details" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #86efac">
+              <div class="form-row" style="margin-bottom:8px">
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label" style="font-size:11.5px">Payment Method</label>
+                  <select id="edit-s-pay-method" class="form-control">
+                    <option>Cash</option><option>Bank Transfer</option><option>POS</option>
+                    <option>Cash Deposit</option><option>Cheque</option><option>Online Payment</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label" style="font-size:11.5px">Date Paid</label>
+                  <input id="edit-s-pay-date" class="form-control" type="date">
+                </div>
+              </div>
+              <div id="edit-s-fully-paid-summary" style="font-size:11.5px;color:#166534;background:#dcfce7;border-radius:6px;padding:7px 10px;font-weight:600"></div>
+            </div>
+          </div>
           <div class="form-group">
             <label class="form-label">Parent / Guardian Name</label>
             <input id="edit-s-parent-name" class="form-control" type="text">
@@ -3651,21 +3683,39 @@
 
           <!-- Amount Paid So Far & Fully Paid Checkbox -->
           <div class="form-group">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:8px;flex-wrap:wrap">
               <label class="form-label" style="color:var(--green);font-weight:700;margin-bottom:0">Amount Paid So Far (₦)</label>
-              <label style="font-size:11.5px;color:var(--green);font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px">
-                <input type="checkbox" id="enroll-fully-paid" onchange="RichVineApp.toggleFullyPaid(this)" style="cursor:pointer">
-                Already Fully Paid
+              <label style="font-size:11.5px;color:var(--green);font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px">
+                <input type="checkbox" id="enroll-fully-paid" onchange="RichVineApp.toggleFullyPaid(this)" style="cursor:pointer;width:15px;height:15px">
+                Already Fully Paid (All Set Fees)
               </label>
             </div>
-            <input id="enroll-paid-so-far" class="form-control" type="text" inputmode="decimal" value="0.00" placeholder="0.00" style="border-color:#86efac">
-            <span style="font-size:11px;color:var(--gray-600)">Any fee amount learner has already paid towards school fees (auto-logs transaction)</span>
+            <input id="enroll-paid-so-far" class="form-control" type="text" inputmode="decimal" value="0.00" placeholder="0.00" style="border-color:#86efac" oninput="RichVineApp.onEnrollPaidManualInput()">
+            <div id="enroll-include-upcoming-wrap" style="display:none;margin-top:6px">
+              <label style="font-size:11.5px;color:#b45309;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px">
+                <input type="checkbox" id="enroll-include-upcoming" onchange="RichVineApp.updateEnrollClearanceTotal()" style="cursor:pointer">
+                Include optional 1st-Term external exams stated above
+              </label>
+            </div>
+            <div id="enroll-fully-paid-summary" style="display:none;margin-top:6px;padding:7px 10px;background:#dcfce7;border:1px solid #86efac;border-radius:7px;font-size:11.5px;color:#166534;font-weight:600"></div>
+            <span style="font-size:11px;color:var(--gray-600);display:block;margin-top:4px">Checking "Already Fully Paid" settles tuition, arrears &amp; all compulsory fees stated for this learner.</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" style="color:var(--sky-dark);font-weight:700">Date Paid (For Past / Backdated Payment)</label>
-            <input id="enroll-payment-date" class="form-control" type="date">
-            <span style="font-size:11px;color:var(--gray-600)">Specify the actual date the payment was made (defaults to today)</span>
+            <div class="form-row" style="margin-bottom:0;gap:10px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" style="color:var(--sky-dark);font-weight:700">Payment Method</label>
+                <select id="enroll-payment-method" class="form-control">
+                  <option>Cash</option><option>Bank Transfer</option><option>POS</option>
+                  <option>Cash Deposit</option><option>Cheque</option><option>Online Payment</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" style="color:var(--sky-dark);font-weight:700">Date Paid</label>
+                <input id="enroll-payment-date" class="form-control" type="date">
+              </div>
+            </div>
+            <span style="font-size:11px;color:var(--gray-600)">Payment method &amp; actual payment date (defaults to today)</span>
           </div>
 
           <div class="form-group">
@@ -3713,6 +3763,9 @@
         <!-- Live Arrears & Term Fee Balance Box -->
         <div class="arrears-info" id="pay-modal-arrears-info"></div>
 
+        <!-- Unpaid Compulsory Fee Quick Pills (All Classes) -->
+        <div id="pay-modal-compulsory-pills" style="margin-bottom:12px"></div>
+
         <!-- Class Fee Schedule / Checklist for SS3 & JSS3 / Daycare -->
         <div id="pay-modal-class-fees" style="margin-bottom:14px"></div>
 
@@ -3728,6 +3781,23 @@
             <button type="button" class="btn-sm btn-secondary" onclick="RichVineApp.addPaymentItemRow()" style="display:inline-flex;align-items:center;gap:5px;font-weight:700">
               <i class="fas fa-plus"></i> Add Another Fee Item
             </button>
+          </div>
+
+          <!-- One-Click Settle All Remaining Fees Set for Learner -->
+          <div id="pay-all-fees-bar" style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 12px;margin-bottom:12px">
+            <label style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;cursor:pointer;margin:0">
+              <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#15803d">
+                <input type="checkbox" id="pay-all-remaining-chk" onchange="RichVineApp.togglePayAllRemainingFees(this)" style="cursor:pointer;width:16px;height:16px">
+                Already Paid / Pay All Remaining Fees Set for This Learner
+              </span>
+              <span id="pay-all-remaining-meta" style="font-size:12px;font-weight:800;color:#166534">₦0.00</span>
+            </label>
+            <div id="pay-all-include-upcoming-wrap" style="display:none;margin-top:6px;padding-left:24px">
+              <label style="font-size:11.5px;color:#b45309;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+                <input type="checkbox" id="pay-all-include-upcoming" onchange="RichVineApp.togglePayAllRemainingFees(document.getElementById('pay-all-remaining-chk'))" style="cursor:pointer">
+                Also include upcoming external exams stated for this learner
+              </label>
+            </div>
           </div>
 
           <!-- Dynamic Item Rows -->

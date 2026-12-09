@@ -840,6 +840,7 @@ class RichVineDB {
     const catalog = this.getCompulsoryFeeCatalog();
     const payments = this.getPayments({ studentId });
     const expectedMap = (student.compulsoryFees && typeof student.compulsoryFees === "object") ? student.compulsoryFees : {};
+    const hasStatedCompulsory = Object.keys(expectedMap).length > 0;
 
     const parse = (v) => {
       if (typeof v === "number") return isNaN(v) ? 0 : v;
@@ -869,8 +870,8 @@ class RichVineDB {
       }
       const expected = r2(parse(expectedMap[rf.id]));
       const paid = this._sumPaidForFee(payments, catalog[rf.id], cfg);
-      const balance = expected > 0 ? r2(Math.max(0, expected - paid)) : (paid > 0 ? 0 : 0);
-      const isPaid = expected > 0 ? paid >= expected - 0.009 : paid > 0;
+      const balance = expected > 0 ? r2(Math.max(0, expected - paid)) : 0;
+      const isPaid = expected > 0 ? paid >= expected - 0.009 : (hasStatedCompulsory ? true : paid > 0);
       return { ...rf, expected, paid, balance, isPaid };
     };
 
@@ -1067,6 +1068,100 @@ class RichVineDB {
       allCompulsoryPaid: compStatus.allCompulsoryPaid,
       isCleared: isCleared,
       financialHistory: history
+    };
+  }
+
+  static buildStudentRemainingFeeItems(studentId, opts = {}) {
+    const student = this.getStudentById(studentId);
+    if (!student) return null;
+    const bal = this.getStudentBalance(studentId);
+    if (!bal) return null;
+    const catalog = this.getCompulsoryFeeCatalog();
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+    const items = [];
+    const tuitionRemaining = r2(Math.max(0, bal.totalOutstanding || 0));
+    if (tuitionRemaining > 0) {
+      items.push({
+        category: "school_fees",
+        categoryName: "Tuition Fees",
+        amount: tuitionRemaining,
+        description: (bal.arrearsBalance || 0) > 0 ? "Arrears + Term Tuition Fees" : "Term Tuition Fees"
+      });
+    }
+
+    let compulsoryRemaining = 0;
+    (bal.compulsoryFeeDetails || []).forEach(f => {
+      if (f.id === "tuition" || f.isPaid) return;
+      const amt = r2(Math.max(0, f.balance || 0));
+      if (amt <= 0) return;
+      compulsoryRemaining = r2(compulsoryRemaining + amt);
+      items.push({
+        category: catalog[f.id]?.aliases?.[0] || f.id,
+        categoryName: f.label,
+        amount: amt,
+        description: "Compulsory fee settlement"
+      });
+    });
+
+    let upcomingRemaining = 0;
+    if (opts.includeUpcomingExternal) {
+      (bal.upcomingCompulsoryFees || []).forEach(u => {
+        if (u.isPaid) return;
+        const amt = r2(Math.max(0, u.balance || 0));
+        if (amt <= 0) return;
+        upcomingRemaining = r2(upcomingRemaining + amt);
+        items.push({
+          category: catalog[u.id]?.aliases?.[0] || u.id,
+          categoryName: u.label,
+          amount: amt,
+          description: "External exam settled early"
+        });
+      });
+    }
+
+    const totalAmount = r2(items.reduce((s, it) => s + (Number(it.amount) || 0), 0));
+    return {
+      items,
+      totalAmount,
+      tuitionRemaining,
+      compulsoryRemaining,
+      upcomingRemaining,
+      itemCount: items.length
+    };
+  }
+
+  static settleStudentAllFees(studentId, opts = {}) {
+    const student = this.getStudentById(studentId);
+    if (!student) return { settled: false, reason: "not_found", totalAmount: 0, itemCount: 0 };
+
+    const rem = this.buildStudentRemainingFeeItems(studentId, {
+      includeUpcomingExternal: Boolean(opts.includeUpcomingExternal)
+    });
+    if (!rem || rem.items.length === 0 || rem.totalAmount <= 0) {
+      return { settled: false, reason: "already_cleared", totalAmount: 0, itemCount: 0 };
+    }
+
+    const cfg = this.getConfig() || {};
+    const payment = this.addPayment({
+      studentId: student.id,
+      studentName: `${student.firstName} ${student.lastName}`.trim(),
+      studentClass: student.currentClass,
+      items: rem.items,
+      paymentMethod: opts.paymentMethod || "Cash",
+      reference: opts.reference || `FULL-${String(student.regNo || student.id).replace(/[^A-Za-z0-9]/g, "")}-${Date.now().toString().slice(-4)}`,
+      session: cfg.currentSession || "2026/2027",
+      term: cfg.currentTerm || "1st Term",
+      date: opts.date || new Date().toISOString().split("T")[0],
+      status: "Confirmed",
+      description: opts.description || "Full settlement of all fees set for learner"
+    });
+
+    return {
+      settled: true,
+      payment,
+      totalAmount: rem.totalAmount,
+      itemCount: rem.itemCount
     };
   }
 
@@ -1367,8 +1462,14 @@ class RichVineDB {
       student.compulsoryFees = {};
     }
     const initialPaid = Number(student.initialPaid) || 0;
+    const initialFullyPaid = Boolean(student.initialFullyPaid);
+    const initialIncludeUpcoming = Boolean(student.initialIncludeUpcoming);
+    const initialPaymentMethod = student.initialPaymentMethod || (initialFullyPaid ? "Cash" : "Bank Transfer");
     const initialPaymentDate = student.initialPaymentDate || student.enrolledDate || new Date().toISOString().split("T")[0];
     delete student.initialPaid; // Do not store transient enrollment field on student doc
+    delete student.initialFullyPaid;
+    delete student.initialIncludeUpcoming;
+    delete student.initialPaymentMethod;
     delete student.initialPaymentDate;
     student.enrolledDate = student.enrolledDate || new Date().toISOString().split("T")[0];
     student.name = student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim();
@@ -1381,7 +1482,8 @@ class RichVineDB {
     const log = this._buildLog("STUDENT_ENROLLED",
       `Enrolled ${student.firstName} ${student.lastName} into ${student.currentClass} | Term Fee: ₦${student.termFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` +
       (student.arrears > 0 ? ` | Opening Arrears: ₦${student.arrears.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : "") +
-      (initialPaid > 0 ? ` | Initial School Fee Paid: ₦${initialPaid.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} [Paid on ${initialPaymentDate}]` : "")
+      (initialFullyPaid ? ` | Already Fully Paid (All Set Fees) [Paid on ${initialPaymentDate}]`
+        : (initialPaid > 0 ? ` | Initial Payment: ₦${initialPaid.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} [Paid on ${initialPaymentDate}]` : ""))
     );
     db.auditLogs.unshift(log);
     this.save(db);
@@ -1394,22 +1496,100 @@ class RichVineDB {
       window.RichVineFirebase.saveLog(log);
     }
 
-    // Automatically create the initial payment transaction if initialPaid > 0
-    if (initialPaid > 0) {
+    // Settle all stated fees when Already Fully Paid is checked, or cascade partial payment intelligently
+    if (initialFullyPaid) {
+      this.settleStudentAllFees(student.id, {
+        includeUpcomingExternal: initialIncludeUpcoming,
+        paymentMethod: initialPaymentMethod,
+        date: initialPaymentDate,
+        reference: `ENROLL-FULL-${student.regNo.replace(/[^A-Za-z0-9]/g, "")}`,
+        description: `Already Fully Paid at enrollment (All fees set for learner — ${initialPaymentDate})`
+      });
+    } else if (initialPaid > 0) {
+      const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      const cfg = db.config || {};
+      const catalog = this.getCompulsoryFeeCatalog();
+      const rules = this.getCompulsoryFeeRules(student.learnerType, student.currentClass, student, cfg.currentTerm);
+      let rem = r2(initialPaid);
+      const items = [];
+
+      const tuitionTarget = r2(student.openingArrears + student.termFee);
+      if (tuitionTarget > 0 && rem > 0) {
+        const tAlloc = r2(Math.min(rem, tuitionTarget));
+        if (tAlloc > 0) {
+          items.push({
+            category: "school_fees",
+            categoryName: "Tuition Fees",
+            amount: tAlloc,
+            description: `Initial tuition payment at enrollment (${initialPaymentDate})`
+          });
+          rem = r2(rem - tAlloc);
+        }
+      }
+
+      if (rem > 0) {
+        (rules.requiredFees || []).forEach(f => {
+          if (f.id === "tuition" || rem <= 0) return;
+          const exp = r2(Number(student.compulsoryFees[f.id]) || 0);
+          if (exp <= 0) return;
+          const alloc = r2(Math.min(rem, exp));
+          if (alloc > 0) {
+            items.push({
+              category: catalog[f.id]?.aliases?.[0] || f.id,
+              categoryName: f.label,
+              amount: alloc,
+              description: "Initial compulsory fee payment at enrollment"
+            });
+            rem = r2(rem - alloc);
+          }
+        });
+      }
+
+      if (rem > 0) {
+        (rules.upcomingFees || []).forEach(u => {
+          if (rem <= 0) return;
+          const exp = r2(Number(student.compulsoryFees[u.id]) || 0);
+          if (exp <= 0) return;
+          const alloc = r2(Math.min(rem, exp));
+          if (alloc > 0) {
+            items.push({
+              category: catalog[u.id]?.aliases?.[0] || u.id,
+              categoryName: u.label,
+              amount: alloc,
+              description: "External exam payment at enrollment"
+            });
+            rem = r2(rem - alloc);
+          }
+        });
+      }
+
+      if (rem > 0) {
+        const tuitionItem = items.find(it => it.category === "school_fees");
+        if (tuitionItem) {
+          tuitionItem.amount = r2(tuitionItem.amount + rem);
+        } else {
+          items.push({
+            category: "school_fees",
+            categoryName: "Tuition Fees",
+            amount: rem,
+            description: `Initial school fee payment at enrollment (${initialPaymentDate})`
+          });
+        }
+      }
+
       this.addPayment({
         studentId: student.id,
         studentName: `${student.firstName} ${student.lastName}`,
         studentClass: student.currentClass,
-        category: "school_fees",
-        categoryName: "School Fees / Tuition",
-        amount: initialPaid,
-        paymentMethod: "Bank Transfer",
+        items,
+        paymentMethod: initialPaymentMethod,
         reference: `ENROLL-${student.regNo.replace(/[^A-Za-z0-9]/g, "")}`,
-        session: db.config.currentSession || "2026/2027",
-        term: db.config.currentTerm || "1st Term",
+        session: cfg.currentSession || "2026/2027",
+        term: cfg.currentTerm || "1st Term",
         date: initialPaymentDate,
         status: "Confirmed",
-        details: { description: `Initial school fee payment recorded at enrollment (Backdated payment: ${initialPaymentDate})` }
+        description: `Initial payment recorded at enrollment (${initialPaymentDate})`,
+        details: { description: `Initial payment recorded at enrollment (Backdated payment: ${initialPaymentDate})` }
       });
     }
 

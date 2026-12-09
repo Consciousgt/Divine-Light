@@ -412,6 +412,7 @@ const RichVineApp = (() => {
             <div style="font-size:11px;color:#64748b">${s.regNo} · ${s.currentClass} · Pending: <strong style="color:${out > 0 ? '#b91c1c' : '#15803d'}">₦${formatAmount(out, true)}</strong></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${out > 0 ? `<button type="button" class="btn-sm" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-weight:700;cursor:pointer" onclick="RichVineApp.openRecordPayment('${s.id}', { payAll: true })"><i class="fas fa-check-double"></i> Pay All (₦${formatAmount(out, true)})</button>` : ''}
             <button type="button" class="btn-sm btn-primary" onclick="RichVineApp.openRecordPayment('${s.id}')"><i class="fas fa-plus-circle"></i> Collect Fee</button>
             <button type="button" class="btn-sm btn-secondary" onclick="RichVineReports.printStudentStatement('${s.id}')"><i class="fas fa-file-invoice"></i> Statement</button>
             <button type="button" class="btn-sm btn-secondary" onclick="RichVineApp.openStudentProfile('${s.id}')"><i class="fas fa-user"></i> Ledger</button>
@@ -566,7 +567,8 @@ const RichVineApp = (() => {
     if (!tbody) return;
     tbody.innerHTML = students.length ? students.map(s => {
       const bal = RichVineDB.getStudentBalance(s.id, periodFilter);
-      const isFullyPaid = bal.totalOutstanding === 0;
+      const totalDue = bal ? (bal.clearanceOutstanding !== undefined ? bal.clearanceOutstanding : bal.totalOutstanding) : 0;
+      const isFullyPaid = bal ? (bal.isCleared !== undefined ? bal.isCleared : totalDue === 0) : false;
       const st = s.status || "Active";
       const stStyle = statusColors[st] || statusColors.Active;
       return `<tr>
@@ -588,8 +590,8 @@ const RichVineApp = (() => {
         <td style="${bal.termFeeBalance > 0 ? 'color:#b91c1c;font-weight:700' : 'color:green'}">
           ${bal.termFeeBalance > 0 ? "₦" + formatAmount(bal.termFeeBalance, true) : "✓ ₦0.00"}
         </td>
-        <td style="${bal.totalOutstanding > 0 ? 'color:#6d28d9;font-weight:800' : 'color:green'}">
-          ${bal.totalOutstanding > 0 ? "₦" + formatAmount(bal.totalOutstanding, true) : "<span class='badge badge-active'>✓ Fully Paid</span>"}
+        <td style="${totalDue > 0 ? 'color:#6d28d9;font-weight:800' : 'color:green'}">
+          ${totalDue > 0 ? "₦" + formatAmount(totalDue, true) : "<span class='badge badge-active'>✓ Fully Paid</span>"}
         </td>
         <td style="white-space:nowrap">
           <button class="btn-icon" onclick="RichVineApp.openStudentProfile('${s.id}')" title="View Multi-Session Ledger"><i class="fas fa-user"></i></button>
@@ -2569,14 +2571,30 @@ const RichVineApp = (() => {
     if (form) {
       form.reset();
       const paidSoFarEl = form.querySelector("#enroll-paid-so-far");
-      if (paidSoFarEl) paidSoFarEl.value = "0.00";
+      if (paidSoFarEl) {
+        paidSoFarEl.value = "0.00";
+        paidSoFarEl.style.background = "";
+        paidSoFarEl.style.fontWeight = "";
+      }
       const fullyPaidChk = form.querySelector("#enroll-fully-paid");
       if (fullyPaidChk) fullyPaidChk.checked = false;
+      const upChk = form.querySelector("#enroll-include-upcoming");
+      if (upChk) upChk.checked = false;
+      const upWrap = document.getElementById("enroll-include-upcoming-wrap");
+      if (upWrap) upWrap.style.display = "none";
+      const sumBanner = document.getElementById("enroll-fully-paid-summary");
+      if (sumBanner) { sumBanner.style.display = "none"; sumBanner.textContent = ""; }
+      const methodSel = form.querySelector("#enroll-payment-method");
+      if (methodSel) methodSel.value = "Cash";
       const payDateEl = form.querySelector("#enroll-payment-date");
       if (payDateEl) payDateEl.value = new Date().toISOString().split("T")[0];
       const ltEl = form.querySelector("#enroll-learner-type");
       if (ltEl) ltEl.value = "";
     }
+    const compGrid = document.getElementById("enroll-compulsory-fees-grid");
+    if (compGrid) compGrid.innerHTML = "";
+    const upGrid = document.getElementById("enroll-upcoming-exams-grid");
+    if (upGrid) upGrid.innerHTML = "";
 
     const classSel = document.getElementById("enroll-class");
     if (classSel) {
@@ -2627,21 +2645,73 @@ const RichVineApp = (() => {
     updateEnrollClearanceTotal();
   }
 
-  function updateEnrollClearanceTotal() {
+  function _getEnrollFeeBreakdown() {
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
     const termFee = parseAmount(document.getElementById("enroll-term-fee")?.value);
     const arrears = parseAmount(document.getElementById("enroll-arrears")?.value);
-    const tuitionPlusArrears = Math.round((termFee + arrears) * 100) / 100;
+    const tuitionPlusArrears = r2(termFee + arrears);
 
     let compSum = 0;
+    let compCount = 0;
     document.querySelectorAll("#enroll-compulsory-fees-grid input[data-comp-fee-id]").forEach(inp => {
-      compSum += parseAmount(inp.value);
+      const v = parseAmount(inp.value);
+      if (v > 0) {
+        compSum = r2(compSum + v);
+        compCount++;
+      }
     });
-    compSum = Math.round(compSum * 100) / 100;
-    const totalClearance = Math.round((tuitionPlusArrears + compSum) * 100) / 100;
 
-    _setText("enroll-sum-tuition", "₦" + formatAmount(tuitionPlusArrears, true));
-    _setText("enroll-sum-compulsory", "₦" + formatAmount(compSum, true));
-    _setText("enroll-sum-clearance-total", "₦" + formatAmount(totalClearance, true));
+    let upcomingSum = 0;
+    let upcomingCount = 0;
+    document.querySelectorAll("#enroll-upcoming-exams-grid input[data-comp-fee-id]").forEach(inp => {
+      const v = parseAmount(inp.value);
+      if (v > 0) {
+        upcomingSum = r2(upcomingSum + v);
+        upcomingCount++;
+      }
+    });
+
+    const totalClearance = r2(tuitionPlusArrears + compSum);
+    return { termFee, arrears, tuitionPlusArrears, compSum, compCount, upcomingSum, upcomingCount, totalClearance };
+  }
+
+  function updateEnrollClearanceTotal() {
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const b = _getEnrollFeeBreakdown();
+
+    _setText("enroll-sum-tuition", "₦" + formatAmount(b.tuitionPlusArrears, true));
+    _setText("enroll-sum-compulsory", "₦" + formatAmount(b.compSum, true));
+    _setText("enroll-sum-clearance-total", "₦" + formatAmount(b.totalClearance, true));
+
+    const fullyPaidChk = document.getElementById("enroll-fully-paid");
+    const upWrap = document.getElementById("enroll-include-upcoming-wrap");
+    const upChk = document.getElementById("enroll-include-upcoming");
+    const paidSoFarInput = document.getElementById("enroll-paid-so-far");
+    const summaryBanner = document.getElementById("enroll-fully-paid-summary");
+
+    if (upWrap) {
+      upWrap.style.display = (fullyPaidChk?.checked && b.upcomingSum > 0) ? "block" : "none";
+      if (b.upcomingSum <= 0 && upChk) upChk.checked = false;
+    }
+
+    if (fullyPaidChk?.checked) {
+      const includeUpcoming = Boolean(upChk?.checked && b.upcomingSum > 0);
+      const grandTotal = r2(b.totalClearance + (includeUpcoming ? b.upcomingSum : 0));
+      if (paidSoFarInput) {
+        paidSoFarInput.value = formatAmount(grandTotal, true);
+        paidSoFarInput.style.background = "#ecfdf5";
+        paidSoFarInput.style.fontWeight = "800";
+      }
+      if (summaryBanner) {
+        const parts = [];
+        if (b.termFee > 0) parts.push(`Tuition ₦${formatAmount(b.termFee, true)}`);
+        if (b.arrears > 0) parts.push(`Arrears ₦${formatAmount(b.arrears, true)}`);
+        if (b.compCount > 0) parts.push(`${b.compCount} compulsory fee(s) ₦${formatAmount(b.compSum, true)}`);
+        if (includeUpcoming) parts.push(`${b.upcomingCount} external exam(s) ₦${formatAmount(b.upcomingSum, true)}`);
+        summaryBanner.innerHTML = `<i class="fas fa-check-circle"></i> Will settle ALL set fees (<b>₦${formatAmount(grandTotal, true)}</b>): ${parts.join(" + ") || "₦0.00"}`;
+        summaryBanner.style.display = "block";
+      }
+    }
   }
 
   function updateEnrollCompulsoryHint() {
@@ -2649,17 +2719,40 @@ const RichVineApp = (() => {
   }
 
   function toggleFullyPaid(checkbox) {
-    const termFeeInput = document.getElementById("enroll-term-fee");
-    const arrearsInput = document.getElementById("enroll-arrears");
     const paidSoFarInput = document.getElementById("enroll-paid-so-far");
+    const upChk = document.getElementById("enroll-include-upcoming");
+    const upWrap = document.getElementById("enroll-include-upcoming-wrap");
+    const summaryBanner = document.getElementById("enroll-fully-paid-summary");
     if (checkbox.checked) {
-      const termFee = parseAmount(termFeeInput?.value);
-      const arrears = parseAmount(arrearsInput?.value);
-      // If student has arrears and term fee, fully paid covers both!
-      const totalRequired = termFee + arrears;
+      updateEnrollClearanceTotal();
+    } else {
       if (paidSoFarInput) {
-        paidSoFarInput.value = formatAmount(totalRequired, true);
+        paidSoFarInput.value = "0.00";
+        paidSoFarInput.style.background = "";
+        paidSoFarInput.style.fontWeight = "";
       }
+      if (upChk) upChk.checked = false;
+      if (upWrap) upWrap.style.display = "none";
+      if (summaryBanner) {
+        summaryBanner.style.display = "none";
+        summaryBanner.textContent = "";
+      }
+    }
+  }
+
+  function onEnrollPaidManualInput() {
+    const chk = document.getElementById("enroll-fully-paid");
+    if (chk && chk.checked) {
+      chk.checked = false;
+      const paidSoFarInput = document.getElementById("enroll-paid-so-far");
+      if (paidSoFarInput) {
+        paidSoFarInput.style.background = "";
+        paidSoFarInput.style.fontWeight = "";
+      }
+      const upWrap = document.getElementById("enroll-include-upcoming-wrap");
+      if (upWrap) upWrap.style.display = "none";
+      const summaryBanner = document.getElementById("enroll-fully-paid-summary");
+      if (summaryBanner) summaryBanner.style.display = "none";
     }
   }
 
@@ -2677,18 +2770,20 @@ const RichVineApp = (() => {
     }
 
     try {
-      const termFeeRaw = form.querySelector("#enroll-term-fee")?.value;
-      const arrearsRaw = form.querySelector("#enroll-arrears")?.value;
+      const b = _getEnrollFeeBreakdown();
       const paidSoFarRaw = form.querySelector("#enroll-paid-so-far")?.value;
       const paymentDateRaw = form.querySelector("#enroll-payment-date")?.value;
-      const fullyPaidChk = form.querySelector("#enroll-fully-paid")?.checked;
+      const paymentMethod = form.querySelector("#enroll-payment-method")?.value || "Cash";
+      const fullyPaidChk = Boolean(form.querySelector("#enroll-fully-paid")?.checked);
+      const includeUpcomingChk = Boolean(form.querySelector("#enroll-include-upcoming")?.checked && b.upcomingSum > 0);
 
-      const termFee = parseAmount(termFeeRaw);
-      const arrears = parseAmount(arrearsRaw);
+      const termFee = b.termFee;
+      const arrears = b.arrears;
       let initialPaid = parseAmount(paidSoFarRaw);
+      const targetFullTotal = Math.round((b.totalClearance + (includeUpcomingChk ? b.upcomingSum : 0)) * 100) / 100;
 
-      if (fullyPaidChk && initialPaid < (termFee + arrears)) {
-        initialPaid = termFee + arrears;
+      if (fullyPaidChk) {
+        initialPaid = targetFullTotal;
       }
 
       const learnerType = form.querySelector("#enroll-learner-type")?.value || "";
@@ -2710,6 +2805,9 @@ const RichVineApp = (() => {
         arrears:     arrears,
         compulsoryFees: compulsoryFees,
         initialPaid: initialPaid,
+        initialFullyPaid: fullyPaidChk,
+        initialIncludeUpcoming: includeUpcomingChk,
+        initialPaymentMethod: paymentMethod,
         initialPaymentDate: paymentDateRaw || new Date().toISOString().split("T")[0],
         parentName:  form.querySelector("#enroll-parent-name").value.trim(),
         parentPhone: form.querySelector("#enroll-parent-phone").value.trim(),
@@ -2723,7 +2821,9 @@ const RichVineApp = (() => {
       closeModal("modal-enroll");
       refreshAllFinancialViews(saved.id);
       
-      const paidMsg = initialPaid > 0 ? ` | Initial payment of ₦${formatAmount(initialPaid, true)} recorded` : "";
+      const paidMsg = fullyPaidChk
+        ? ` | Already Fully Paid (₦${formatAmount(initialPaid, true)} — Exam Cleared!)`
+        : (initialPaid > 0 ? ` | Initial payment of ₦${formatAmount(initialPaid, true)} recorded` : "");
       showToast(`✓ ${saved.firstName} ${saved.lastName} enrolled! Term Fee: ₦${formatAmount(saved.termFee, true)}${paidMsg}`, "success");
     } finally {
       setTimeout(() => {
@@ -3107,11 +3207,12 @@ const RichVineApp = (() => {
     }
   }
 
-  function openRecordPayment(studentId) {
+  function openRecordPayment(studentId, opts = {}) {
     const student = RichVineDB.getStudentById(studentId);
     if (!student) return;
 
     const bal = RichVineDB.getStudentBalance(studentId);
+    const catalog = RichVineDB.getCompulsoryFeeCatalog ? RichVineDB.getCompulsoryFeeCatalog() : {};
 
     _setText("pay-modal-student-name",  student.firstName + " " + student.lastName);
     _setText("pay-modal-student-class", student.currentClass);
@@ -3120,14 +3221,45 @@ const RichVineApp = (() => {
     const arrearsInfoEl = document.getElementById("pay-modal-arrears-info");
     if (arrearsInfoEl) {
       arrearsInfoEl.style.display = "block";
+      const compBal = Number(bal.compulsoryBalance) || 0;
+      const totalClear = Number(bal.clearanceOutstanding !== undefined ? bal.clearanceOutstanding : bal.totalOutstanding) || 0;
       arrearsInfoEl.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <div><b>Arrears Outstanding:</b> <span style="color:#b45309;font-weight:700">₦${formatAmount(bal.arrearsBalance, true)}</span></div>
           <div><b>Term Fee Remaining:</b> <span style="color:#b91c1c;font-weight:700">₦${formatAmount(bal.termFeeBalance, true)}</span></div>
-          <div><b>Total Remaining to Pay:</b> <span style="color:#6d28d9;font-weight:800">₦${formatAmount(bal.totalOutstanding, true)}</span></div>
+          <div><b>Compulsory Fees Due:</b> <span style="color:#0369a1;font-weight:700">₦${formatAmount(compBal, true)}</span></div>
+          <div><b>Total to Clear (All Set Fees):</b> <span style="color:#6d28d9;font-weight:800">₦${formatAmount(totalClear, true)}</span></div>
         </div>
         ${bal.arrearsBalance > 0 ? `<div style="margin-top:6px;font-size:11.5px;color:#856404"><i class="fas fa-info-circle"></i> Note: For school fees, payments are automatically credited to outstanding arrears first before term fees.</div>` : ''}
       `;
+    }
+
+    // 1-Click Unpaid Compulsory Fee Quick Pills (All Learner Classes)
+    const pillsBox = document.getElementById("pay-modal-compulsory-pills");
+    if (pillsBox) {
+      const unpaidNonTuition = (bal.compulsoryFeeDetails || []).filter(f => f.id !== "tuition" && !f.isPaid && f.balance > 0);
+      const upcomingUnpaid = (bal.upcomingCompulsoryFees || []).filter(u => !u.isPaid && u.balance > 0);
+      if (unpaidNonTuition.length > 0 || upcomingUnpaid.length > 0) {
+        const pillsHtml = [
+          ...unpaidNonTuition.map(f => {
+            const catId = catalog[f.id]?.aliases?.[0] || f.id;
+            const safeLabel = String(f.label).replace(/'/g, "");
+            return `<button type="button" class="btn-sm" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;border-radius:16px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer" onclick="RichVineApp.quickAddUnpaidCompulsoryFee('${catId}', ${Number(f.balance)}, '${safeLabel}')">+ ${f.label}: ₦${formatAmount(f.balance, true)}</button>`;
+          }),
+          ...upcomingUnpaid.map(u => {
+            const catId = catalog[u.id]?.aliases?.[0] || u.id;
+            const safeLabel = String(u.label).replace(/'/g, "");
+            return `<button type="button" class="btn-sm" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:16px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer" onclick="RichVineApp.quickAddUnpaidCompulsoryFee('${catId}', ${Number(u.balance)}, '${safeLabel}')">+ ${u.label} (Early): ₦${formatAmount(u.balance, true)}</button>`;
+          })
+        ].join(" ");
+        pillsBox.innerHTML = `
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px">
+            <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:6px"><i class="fas fa-bolt" style="color:var(--sky)"></i> Unpaid Compulsory Fees Set for Learner (Click to add):</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${pillsHtml}</div>
+          </div>`;
+      } else {
+        pillsBox.innerHTML = "";
+      }
     }
 
     // Class Fee Schedule & Payment Checklist for JSS 3 and SSS 3
@@ -3250,6 +3382,38 @@ const RichVineApp = (() => {
     if (form) form.reset();
     document.getElementById("pay-student-id").value = studentId;
 
+    // Populate "Already Paid / Pay All Remaining Fees Set for Learner" bar
+    const remInfo = RichVineDB.buildStudentRemainingFeeItems ? RichVineDB.buildStudentRemainingFeeItems(studentId, { includeUpcomingExternal: false }) : null;
+    const remWithUp = RichVineDB.buildStudentRemainingFeeItems ? RichVineDB.buildStudentRemainingFeeItems(studentId, { includeUpcomingExternal: true }) : null;
+    const payAllChk = document.getElementById("pay-all-remaining-chk");
+    const payAllMeta = document.getElementById("pay-all-remaining-meta");
+    const payAllBar = document.getElementById("pay-all-fees-bar");
+    const payAllUpWrap = document.getElementById("pay-all-include-upcoming-wrap");
+    const payAllUpChk = document.getElementById("pay-all-include-upcoming");
+    if (payAllChk) payAllChk.checked = false;
+    if (payAllUpChk) payAllUpChk.checked = false;
+    if (payAllBar && payAllMeta) {
+      if (remInfo && remInfo.totalAmount > 0) {
+        payAllBar.style.display = "block";
+        if (payAllChk) payAllChk.disabled = false;
+        payAllMeta.innerHTML = `₦${formatAmount(remInfo.totalAmount, true)} (${remInfo.itemCount} item${remInfo.itemCount > 1 ? 's' : ''})`;
+        if (payAllUpWrap) {
+          payAllUpWrap.style.display = (remWithUp && remWithUp.upcomingRemaining > 0) ? "block" : "none";
+        }
+      } else if (remWithUp && remWithUp.upcomingRemaining > 0) {
+        payAllBar.style.display = "block";
+        if (payAllChk) payAllChk.disabled = false;
+        payAllMeta.innerHTML = `Term Cleared (Early External Exam: ₦${formatAmount(remWithUp.upcomingRemaining, true)})`;
+        if (payAllUpWrap) payAllUpWrap.style.display = "block";
+        if (payAllUpChk) payAllUpChk.checked = true;
+      } else {
+        payAllBar.style.display = "block";
+        if (payAllChk) payAllChk.disabled = true;
+        payAllMeta.innerHTML = `<span style="color:#15803d">✓ All set fees cleared</span>`;
+        if (payAllUpWrap) payAllUpWrap.style.display = "none";
+      }
+    }
+
     // Reset items container and add initial row
     const itemsContainer = document.getElementById("payment-items-container");
     if (itemsContainer) {
@@ -3261,8 +3425,66 @@ const RichVineApp = (() => {
     const dateEl = document.getElementById("pay-date");
     if (dateEl) dateEl.value = new Date().toISOString().split("T")[0];
 
+    if (opts && opts.payAll && payAllChk && !payAllChk.disabled) {
+      payAllChk.checked = true;
+      togglePayAllRemainingFees(payAllChk);
+    }
+
     updatePaymentItemsSummary();
     openModal("modal-record-payment");
+  }
+
+  function togglePayAllRemainingFees(checkbox) {
+    const studentId = document.getElementById("pay-student-id")?.value;
+    const container = document.getElementById("payment-items-container");
+    if (!studentId || !container) return;
+    const student = RichVineDB.getStudentById(studentId);
+    const includeUpcoming = Boolean(document.getElementById("pay-all-include-upcoming")?.checked);
+    const rem = RichVineDB.buildStudentRemainingFeeItems ? RichVineDB.buildStudentRemainingFeeItems(studentId, { includeUpcomingExternal: includeUpcoming }) : null;
+
+    if (checkbox && checkbox.checked) {
+      if (!rem || !rem.items || rem.items.length === 0) {
+        showToast("All stated fees for this learner are already fully paid.", "info");
+        checkbox.checked = false;
+        return;
+      }
+      container.innerHTML = "";
+      rem.items.forEach(it => addPaymentItemRow(it));
+      updatePaymentItemsSummary();
+      _setText("pay-all-remaining-meta", `₦${formatAmount(rem.totalAmount, true)} (${rem.itemCount} item${rem.itemCount > 1 ? 's' : ''} loaded)`);
+    } else {
+      container.innerHTML = "";
+      const isDayCare = student && /day\s*care|creche/i.test(student.currentClass);
+      addPaymentItemRow({ category: isDayCare ? "daycare_fee" : "school_fees" });
+      updatePaymentItemsSummary();
+      const baseRem = RichVineDB.buildStudentRemainingFeeItems ? RichVineDB.buildStudentRemainingFeeItems(studentId, { includeUpcomingExternal: false }) : null;
+      if (baseRem && baseRem.totalAmount > 0) {
+        _setText("pay-all-remaining-meta", `₦${formatAmount(baseRem.totalAmount, true)} (${baseRem.itemCount} item${baseRem.itemCount > 1 ? 's' : ''})`);
+      }
+    }
+  }
+
+  function quickAddUnpaidCompulsoryFee(categoryId, amount, label = "") {
+    const container = document.getElementById("payment-items-container");
+    if (!container) return;
+    const rows = container.querySelectorAll(".pay-item-row");
+    if (rows.length === 1) {
+      const firstAmt = parseAmount(rows[0].querySelector(".pay-item-amount")?.value);
+      const firstCat = rows[0].querySelector(".pay-item-category")?.value;
+      if ((!firstAmt || firstAmt === 0) && (!firstCat || firstCat === "school_fees")) {
+        const catSel = rows[0].querySelector(".pay-item-category");
+        catSel.value = categoryId;
+        rows[0].querySelector(".pay-item-amount").value = formatAmount(amount, true);
+        if (label) {
+          const descEl = rows[0].querySelector(".pay-item-desc");
+          if (descEl && !descEl.value) descEl.value = label;
+        }
+        onPaymentItemCategoryChange(catSel, { amount });
+        updatePaymentItemsSummary();
+        return;
+      }
+    }
+    addPaymentItemRow({ category: categoryId, amount, description: label || "" });
   }
 
   let _isSubmittingPayment = false;
@@ -3877,6 +4099,19 @@ const RichVineApp = (() => {
       ? s.openingArrears
       : Math.round(((Number(s.arrears) || 0) + arrearsPaidTotal) * 100) / 100;
 
+    const compGrid = document.getElementById('edit-s-compulsory-fees-grid');
+    if (compGrid) compGrid.innerHTML = '';
+    const upGrid = document.getElementById('edit-s-upcoming-exams-grid');
+    if (upGrid) upGrid.innerHTML = '';
+    const fpChk = document.getElementById('edit-s-fully-paid');
+    if (fpChk) fpChk.checked = false;
+    const upChk = document.getElementById('edit-s-include-upcoming');
+    if (upChk) upChk.checked = false;
+    const payDetails = document.getElementById('edit-s-pay-details');
+    if (payDetails) payDetails.style.display = 'none';
+    const payDate = document.getElementById('edit-s-pay-date');
+    if (payDate) payDate.value = new Date().toISOString().split('T')[0];
+
     form.querySelector('#edit-s-term-fee').value = formatAmount(s.termFee || 0, true);
     const nextFeeInput = form.querySelector('#edit-s-next-term-fee');
     if (nextFeeInput) {
@@ -3907,15 +4142,103 @@ const RichVineApp = (() => {
     updateEditStudentClearanceTotal();
   }
 
-  function updateEditStudentClearanceTotal() {
+  function _getEditStudentRemainingBreakdown() {
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const id = document.getElementById('edit-s-id')?.value;
     const termFee = parseAmount(document.getElementById('edit-s-term-fee')?.value);
     const arrears = parseAmount(document.getElementById('edit-s-arrears')?.value);
+
+    const bal = id && RichVineDB.getStudentBalance ? RichVineDB.getStudentBalance(id) : null;
+    const tuitionPaid = r2((bal?.termFeePaid || 0) + (bal?.arrearsPaid || 0));
+    const tuitionRemaining = r2(Math.max(0, termFee + arrears - tuitionPaid));
+
+    const paidByFeeId = {};
+    (bal?.compulsoryFeeDetails || []).forEach(f => { paidByFeeId[f.id] = r2(f.paid || 0); });
+    (bal?.upcomingCompulsoryFees || []).forEach(u => { paidByFeeId[u.id] = r2(u.paid || 0); });
+
     let compSum = 0;
+    let compPaid = 0;
+    let compRemaining = 0;
     document.querySelectorAll('#edit-s-compulsory-fees-grid input[data-comp-fee-id]').forEach(inp => {
-      compSum += parseAmount(inp.value);
+      const fid = inp.dataset.compFeeId;
+      const exp = parseAmount(inp.value);
+      const paid = paidByFeeId[fid] || 0;
+      compSum = r2(compSum + exp);
+      compPaid = r2(compPaid + Math.min(paid, exp));
+      compRemaining = r2(compRemaining + Math.max(0, exp - paid));
     });
-    const total = Math.round((termFee + arrears + compSum) * 100) / 100;
-    _setText('edit-s-clearance-total', '₦' + formatAmount(total, true));
+
+    let upcomingSum = 0;
+    let upcomingRemaining = 0;
+    document.querySelectorAll('#edit-s-upcoming-exams-grid input[data-comp-fee-id]').forEach(inp => {
+      const fid = inp.dataset.compFeeId;
+      const exp = parseAmount(inp.value);
+      const paid = paidByFeeId[fid] || 0;
+      upcomingSum = r2(upcomingSum + exp);
+      upcomingRemaining = r2(upcomingRemaining + Math.max(0, exp - paid));
+    });
+
+    const totalClearance = r2(termFee + arrears + compSum);
+    const totalPaid = r2(tuitionPaid + compPaid);
+    const totalRemaining = r2(tuitionRemaining + compRemaining);
+
+    return {
+      totalClearance,
+      totalPaid,
+      totalRemaining,
+      tuitionRemaining,
+      compRemaining,
+      upcomingSum,
+      upcomingRemaining
+    };
+  }
+
+  function updateEditStudentClearanceTotal() {
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const b = _getEditStudentRemainingBreakdown();
+    _setText('edit-s-clearance-total', '₦' + formatAmount(b.totalClearance, true));
+    _setText('edit-s-paid-so-far', '₦' + formatAmount(b.totalPaid, true));
+
+    const fpChk = document.getElementById('edit-s-fully-paid');
+    const upWrap = document.getElementById('edit-s-include-upcoming-wrap');
+    const upChk = document.getElementById('edit-s-include-upcoming');
+    const payDetails = document.getElementById('edit-s-pay-details');
+    const summaryEl = document.getElementById('edit-s-fully-paid-summary');
+    const includeUp = Boolean(upChk?.checked && b.upcomingRemaining > 0);
+    const effectiveRemaining = r2(b.totalRemaining + (includeUp ? b.upcomingRemaining : 0));
+
+    _setText('edit-s-remaining-total', '₦' + formatAmount(effectiveRemaining, true));
+    if (upWrap) {
+      upWrap.style.display = b.upcomingRemaining > 0 ? 'block' : 'none';
+      if (b.upcomingRemaining <= 0 && upChk) upChk.checked = false;
+    }
+
+    if (fpChk) {
+      if (b.totalRemaining <= 0 && b.upcomingRemaining <= 0) {
+        fpChk.checked = false;
+        fpChk.disabled = true;
+        if (payDetails) payDetails.style.display = 'none';
+        if (summaryEl) summaryEl.innerHTML = '✓ All stated fees are already fully paid!';
+      } else {
+        fpChk.disabled = false;
+        if (fpChk.checked) {
+          if (payDetails) payDetails.style.display = 'block';
+          if (summaryEl) {
+            summaryEl.innerHTML = effectiveRemaining > 0
+              ? `<i class="fas fa-check-double"></i> Saving will also log an itemized receipt for the remaining <b>₦${formatAmount(effectiveRemaining, true)}</b> across all unpaid fees set for this learner.`
+              : `No unpaid balance remaining.`;
+          }
+        } else if (payDetails) {
+          payDetails.style.display = 'none';
+        }
+      }
+    }
+  }
+
+  function toggleEditStudentFullyPaid(checkbox) {
+    const payDetails = document.getElementById('edit-s-pay-details');
+    if (payDetails) payDetails.style.display = checkbox.checked ? 'block' : 'none';
+    updateEditStudentClearanceTotal();
   }
 
   function handleEditStudentSubmit(e) {
@@ -3951,9 +4274,27 @@ const RichVineApp = (() => {
       fields.enrolledSession = cfg.currentSession || '2026/2027';
     }
     RichVineDB.updateStudent(id, fields);
+
+    let settleMsg = '';
+    const fpChk = form.querySelector('#edit-s-fully-paid');
+    if (fpChk && fpChk.checked && RichVineDB.settleStudentAllFees) {
+      const includeUp = Boolean(form.querySelector('#edit-s-include-upcoming')?.checked);
+      const payMethod = form.querySelector('#edit-s-pay-method')?.value || 'Cash';
+      const payDate = form.querySelector('#edit-s-pay-date')?.value || new Date().toISOString().split('T')[0];
+      const settleRes = RichVineDB.settleStudentAllFees(id, {
+        includeUpcomingExternal: includeUp,
+        paymentMethod: payMethod,
+        date: payDate,
+        description: `Already Fully Paid settlement recorded on learner profile (${payDate})`
+      });
+      if (settleRes && settleRes.settled) {
+        settleMsg = ` & settled ₦${formatAmount(settleRes.totalAmount, true)} across all stated fees!`;
+      }
+    }
+
     closeModal('modal-edit-student');
     refreshAllFinancialViews(id);
-    showToast(`✓ Profile updated for ${fields.firstName} ${fields.lastName}`, 'success');
+    showToast(`✓ Profile updated for ${fields.firstName} ${fields.lastName}${settleMsg}`, 'success');
   }
 
   // ── EDIT PAYMENT MODAL ─────────────────────────────────────────────────
@@ -8410,6 +8751,10 @@ const RichVineApp = (() => {
     loadOverviewTab,
     closeModal,
     toggleFullyPaid,
+    onEnrollPaidManualInput,
+    toggleEditStudentFullyPaid,
+    togglePayAllRemainingFees,
+    quickAddUnpaidCompulsoryFee,
     parseAmount,
     formatAmount,
     showToast,
