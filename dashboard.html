@@ -3370,7 +3370,11 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
               <strong style="font-size:12.5px;color:#92400e"><i class="fas fa-shopping-bag" style="color:#d97706"></i> Optional Items Given to Learner (Deducted First — Leave 0 if Not Taken)</strong>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+              <div id="edit-s-opt-uniform-wrap" style="display:none">
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">School Uniform Cost (₦) <small style="font-weight:500">(Optional — Regular)</small></label>
+                <input id="edit-s-opt-uniform" class="form-control" type="text" inputmode="decimal" placeholder="0.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
+              </div>
               <div>
                 <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Sport Wear Cost (₦)</label>
                 <input id="edit-s-opt-sport" class="form-control" type="text" inputmode="decimal" placeholder="0.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
@@ -3709,7 +3713,11 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
               <strong style="font-size:12.5px;color:#92400e"><i class="fas fa-shopping-bag" style="color:#d97706"></i> Optional Items Given to Learner (Deducted First — Leave 0 if Not Taken)</strong>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px">
+              <div id="enroll-opt-uniform-wrap" style="display:none">
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">School Uniform Cost (₦) <small style="font-weight:500">(Optional — Regular)</small></label>
+                <input id="enroll-opt-uniform" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00" oninput="RichVineApp.updateEnrollClearanceTotal()">
+              </div>
               <div>
                 <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Sport Wear Cost (₦)</label>
                 <input id="enroll-opt-sport" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00" oninput="RichVineApp.updateEnrollClearanceTotal()">
@@ -3720,9 +3728,9 @@
               </div>
             </div>
             <div id="enroll-clearance-summary" style="padding:10px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;font-size:12px">
-              <div><span style="color:#92400e;display:block;font-size:11px">Optional Items Given (1st)</span><strong id="enroll-sum-optional" style="color:#b45309">₦0.00</strong></div>
-              <div><span style="color:#0369a1;display:block;font-size:11px">Compulsory Fees (2nd)</span><strong id="enroll-sum-compulsory" style="color:#0c4a6e">₦0.00</strong></div>
-              <div><span style="color:#0369a1;display:block;font-size:11px">Tuition + Arrears (Last)</span><strong id="enroll-sum-tuition" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#92400e;display:block;font-size:11px">Optional Items Given (2nd)</span><strong id="enroll-sum-optional" style="color:#b45309">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px">Compulsory Fees (3rd)</span><strong id="enroll-sum-compulsory" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px">Arrears (1st) + Tuition (Last)</span><strong id="enroll-sum-tuition" style="color:#0c4a6e">₦0.00</strong></div>
               <div><span style="color:#0369a1;display:block;font-size:11px;font-weight:700">Total Bill to Pay</span><strong id="enroll-sum-clearance-total" style="color:#0369a1;font-size:14.5px">₦0.00</strong></div>
             </div>
           </div>
@@ -3745,7 +3753,7 @@
             </div>
             <div id="enroll-fully-paid-summary" style="display:none;margin-top:6px;padding:7px 10px;background:#dcfce7;border:1px solid #86efac;border-radius:7px;font-size:11.5px;color:#166534;font-weight:600"></div>
             <div id="enroll-waterfall-preview" style="display:none;margin-top:6px;padding:7px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;font-size:11.5px;color:#1e40af;font-weight:600"></div>
-            <span style="font-size:11px;color:var(--gray-600);display:block;margin-top:4px">Deduction order: Optional Items Given → Compulsory Fees → School Fees Last.</span>
+            <span style="font-size:11px;color:var(--gray-600);display:block;margin-top:4px">Deduction order: 1) Arrears FIRST → 2) Optional Items Given → 3) Compulsory Fees → 4) Term Tuition Last.</span>
           </div>
 
           <div class="form-group">

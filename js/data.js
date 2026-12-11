@@ -768,8 +768,9 @@ class RichVineDB {
 
   static getOptionalItemsCatalog() {
     return {
-      sport:    { id: "sport",    label: "Sport Wear", scope: "session", aliases: ["sport", "sport_wear"] },
-      textbook: { id: "textbook", label: "Textbooks",  scope: "session", aliases: ["textbook", "textbooks"] }
+      uniform:  { id: "uniform",  label: "School Uniform", scope: "session", aliases: ["uniform"], regularOnly: true },
+      sport:    { id: "sport",    label: "Sport Wear",     scope: "session", aliases: ["sport", "sport_wear"] },
+      textbook: { id: "textbook", label: "Textbooks",      scope: "session", aliases: ["textbook", "textbooks"] }
     };
   }
 
@@ -913,7 +914,9 @@ class RichVineDB {
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
     const feeDetails = [];
+    const isNewLearner = student.learnerType === "New";
     Object.entries(catalog).forEach(([id, def]) => {
+      if (def.regularOnly && isNewLearner) return;
       const expected = r2(Number(optMap[id]) || 0);
       if (expected <= 0) return;
       const paid = r2(this._sumPaidForFee(payments, def, cfg));
@@ -1131,7 +1134,7 @@ class RichVineDB {
   }
 
   // Strictly builds remaining unpaid fee items in settlement priority order:
-  // 1) Optional items given (Sport Wear, Textbooks) -> 2) Compulsory fees -> 3) Arrears & Tuition last
+  // 1) Opening Arrears -> 2) Optional items given -> 3) Compulsory fees -> 4) Current Term Tuition last
   static buildStudentRemainingFeeItems(studentId, opts = {}) {
     const student = this.getStudentById(studentId);
     if (!student) return null;
@@ -1143,7 +1146,18 @@ class RichVineDB {
 
     const items = [];
 
-    // 1. Optional Items Given FIRST
+    // 1. Opening Arrears FIRST (above all things)
+    const arrearsRemaining = r2(Math.max(0, bal.arrearsBalance || 0));
+    if (arrearsRemaining > 0) {
+      items.push({
+        category: "school_fees",
+        categoryName: "Opening Arrears",
+        amount: arrearsRemaining,
+        description: "1st Priority — Arrears clearance"
+      });
+    }
+
+    // 2. Optional Items Given SECOND (Regular Uniform, Sport Wear, Textbooks)
     let optionalRemaining = 0;
     (bal.optionalFeeDetails || []).forEach(f => {
       if (f.isPaid) return;
@@ -1158,7 +1172,7 @@ class RichVineDB {
       });
     });
 
-    // 2. Compulsory Fees SECOND
+    // 3. Compulsory Fees THIRD
     let compulsoryRemaining = 0;
     (bal.compulsoryFeeDetails || []).forEach(f => {
       if (f.id === "tuition" || f.isPaid) return;
@@ -1173,14 +1187,14 @@ class RichVineDB {
       });
     });
 
-    // 3. Tuition / Arrears LAST
-    const tuitionRemaining = r2(Math.max(0, bal.tuitionOutstanding !== undefined ? bal.tuitionOutstanding : (bal.arrearsBalance + bal.termFeeBalance)));
+    // 4. Current Term Tuition LAST
+    const tuitionRemaining = r2(Math.max(0, bal.termFeeBalance || 0));
     if (tuitionRemaining > 0) {
       items.push({
         category: "school_fees",
         categoryName: "Tuition Fees",
         amount: tuitionRemaining,
-        description: (bal.arrearsBalance || 0) > 0 ? "Arrears + Term Tuition Fees" : "Term Tuition Fees"
+        description: "Term Tuition Fees"
       });
     }
 
@@ -1204,6 +1218,7 @@ class RichVineDB {
     return {
       items,
       totalAmount,
+      arrearsRemaining,
       optionalRemaining,
       compulsoryRemaining,
       tuitionRemaining,
@@ -1213,7 +1228,7 @@ class RichVineDB {
   }
 
   // Auto-waterfall allocation when tuition/lump-sum payment is logged for a learner:
-  // Priority 1: Optional Items Given -> Priority 2: Compulsory Fees -> Priority 3: School Fees (Arrears -> Tuition)
+  // 1) Opening Arrears FIRST (above all things) -> 2) Optional Items Given -> 3) Compulsory Fees -> 4) Term Tuition LAST
   static allocateTuitionWaterfall(studentId, rawItems = [], opts = {}) {
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
     const normalized = (Array.isArray(rawItems) ? rawItems : []).map(it => ({
@@ -1225,16 +1240,17 @@ class RichVineDB {
     })).filter(it => it.amount > 0);
 
     if (!studentId || opts.skipWaterfall || normalized.length === 0) {
-      return { items: normalized, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
     }
 
     const bal = this.getStudentBalance(studentId);
     if (!bal) {
-      return { items: normalized, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
     }
 
     const compCatalog = this.getCompulsoryFeeCatalog();
     const optCatalog = this.getOptionalItemsCatalog();
+    const pendingArrears = r2(Math.max(0, Number(bal.arrearsBalance) || 0));
 
     // Clone unpaid balances and subtract any explicit non-tuition items already on this receipt
     const pendingOpt = {};
@@ -1275,20 +1291,39 @@ class RichVineDB {
       const staticTuition = normalized
         .filter(it => this.isTuitionCategory(it.category, it.categoryName))
         .reduce((s, it) => r2(s + it.amount), 0);
+      const staticArr = r2(Math.min(pendingArrears, staticTuition));
+      const staticTerm = r2(Math.max(0, staticTuition - staticArr));
       return {
         items: normalized,
+        allocatedArrears: staticArr,
         allocatedOptional: 0,
         allocatedCompulsory: 0,
-        allocatedTuition: staticTuition,
+        allocatedTuition: staticTerm,
         wasAutoAllocated: false
       };
     }
 
     const allocatedItems = [];
+    let allocatedArrears = 0;
     let allocatedOptional = 0;
     let allocatedCompulsory = 0;
 
-    // Step 1: Deduct full balances of Optional Items Given FIRST
+    // Step 1: Opening Arrears FIRST (above all things)
+    if (pendingArrears > 0 && tuitionPool > 0) {
+      allocatedArrears = r2(Math.min(tuitionPool, pendingArrears));
+      if (allocatedArrears > 0) {
+        allocatedItems.push({
+          category: firstTuitionItem?.category || "school_fees",
+          categoryName: "Tuition Fees (Arrears)",
+          amount: allocatedArrears,
+          description: "Auto-deducted 1st (Opening Arrears)",
+          details: firstTuitionItem?.details ? { ...firstTuitionItem.details } : {}
+        });
+        tuitionPool = r2(tuitionPool - allocatedArrears);
+      }
+    }
+
+    // Step 2: Optional Items Given SECOND (Regular Uniform, Sport Wear, Textbooks)
     (bal.optionalFeeDetails || []).forEach(f => {
       if (tuitionPool <= 0) return;
       const due = pendingOpt[f.id] || 0;
@@ -1299,7 +1334,7 @@ class RichVineDB {
           category: optCatalog[f.id]?.aliases?.[0] || f.id,
           categoryName: f.label,
           amount: deduct,
-          description: `Auto-deducted first (Optional item given)`,
+          description: "Auto-deducted (Optional item given)",
           details: {}
         });
         tuitionPool = r2(tuitionPool - deduct);
@@ -1308,7 +1343,7 @@ class RichVineDB {
       }
     });
 
-    // Step 2: Deduct Compulsory Fees SECOND
+    // Step 3: Compulsory Fees THIRD
     (bal.compulsoryFeeDetails || []).forEach(f => {
       if (f.id === "tuition" || tuitionPool <= 0) return;
       const due = pendingComp[f.id] || 0;
@@ -1319,7 +1354,7 @@ class RichVineDB {
           category: compCatalog[f.id]?.aliases?.[0] || f.id,
           categoryName: f.label,
           amount: deduct,
-          description: `Auto-deducted (Compulsory fee)`,
+          description: "Auto-deducted (Compulsory fee)",
           details: {}
         });
         tuitionPool = r2(tuitionPool - deduct);
@@ -1328,14 +1363,14 @@ class RichVineDB {
       }
     });
 
-    // Step 3: Remainder stays on School Fees / Tuition LAST
+    // Step 4: Remainder stays on Current Term School Fees / Tuition LAST
     const allocatedTuition = r2(Math.max(0, tuitionPool));
     if (allocatedTuition > 0 && firstTuitionItem) {
       allocatedItems.push({
         category: firstTuitionItem.category || "school_fees",
         categoryName: firstTuitionItem.categoryName || "Tuition Fees",
         amount: allocatedTuition,
-        description: firstTuitionItem.description || "School fees / tuition (after item & compulsory deductions)",
+        description: firstTuitionItem.description || "School fees / tuition (after arrears, item & compulsory deductions)",
         details: firstTuitionItem.details ? { ...firstTuitionItem.details } : {}
       });
     }
@@ -1356,6 +1391,7 @@ class RichVineDB {
 
     return {
       items: combined,
+      allocatedArrears,
       allocatedOptional,
       allocatedCompulsory,
       allocatedTuition,
@@ -1696,6 +1732,7 @@ class RichVineDB {
     if (student.optionalFees && typeof student.optionalFees === "object") {
       const cleanOpt = {};
       Object.entries(student.optionalFees).forEach(([k, v]) => {
+        if (k === "uniform" && student.learnerType === "New") return;
         const n = Math.round((Number(v) || 0) * 100) / 100;
         if (n > 0) cleanOpt[k] = n;
       });
@@ -1797,6 +1834,18 @@ class RichVineDB {
         });
       }
       db.students[idx].compulsoryFees = cleanFees;
+    }
+    if (fields.hasOwnProperty("optionalFees")) {
+      const effType = db.students[idx].learnerType === "New" ? "New" : "Regular";
+      const cleanOpt = {};
+      if (fields.optionalFees && typeof fields.optionalFees === "object") {
+        Object.entries(fields.optionalFees).forEach(([k, v]) => {
+          if (k === "uniform" && effType === "New") return;
+          const n = Math.round((Number(v) || 0) * 100) / 100;
+          if (n > 0) cleanOpt[k] = n;
+        });
+      }
+      db.students[idx].optionalFees = cleanOpt;
     }
     this.recalculateAllStudentBalances(db);
     const log = this._buildLog("STUDENT_UPDATED",
