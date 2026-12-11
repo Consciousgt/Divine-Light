@@ -360,7 +360,7 @@ const RichVineReports = (() => {
         <div class="info-item"><b>Parent:</b> ${student.parentName} (${student.parentPhone || "—"})</div>
       </div>
 
-      <div class="bal-cards" style="grid-template-columns:repeat(5,1fr)">
+      <div class="bal-cards" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
         <div class="bal-card" style="background:#f1f5f9">
           <div class="lbl">Total Bill Expected</div>
           <div class="val" style="color:#0f172a">${currency}${(bal.totalBill || bal.termFeeExpected).toLocaleString()}</div>
@@ -377,6 +377,10 @@ const RichVineReports = (() => {
           <div class="lbl">Tuition / Arrears Due</div>
           <div class="val" style="color:#b91c1c">${currency}${(bal.tuitionOutstanding !== undefined ? bal.tuitionOutstanding : (bal.arrearsBalance + bal.termFeeBalance)).toLocaleString()}</div>
         </div>
+        ${(bal.externalExamBalance || 0) > 0 ? `<div class="bal-card" style="background:#fff7ed;border:1px solid #fb923c">
+          <div class="lbl">WAEC / NECO / Ext. Due</div>
+          <div class="val" style="color:#c2410c">${currency}${bal.externalExamBalance.toLocaleString()}</div>
+        </div>` : ''}
         <div class="bal-card" style="background:#ede9fe;border:1px solid #8b5cf6">
           <div class="lbl">Total Debt Remaining</div>
           <div class="val" style="color:#6d28d9">${currency}${bal.totalOutstanding.toLocaleString()}</div>
@@ -1981,17 +1985,27 @@ const RichVineReports = (() => {
             <!-- Financial Breakdown Box -->
             <div class="slip-fees-box">
               <div class="fee-mini-row">
-                <span>Term Expected:</span>
-                <b>₦${fmt(bal.termFeeExpected)}</b>
+                <span>Total Bill Expected:</span>
+                <b>₦${fmt(bal.totalBill || bal.termFeeExpected)}</b>
               </div>
               <div class="fee-mini-row">
                 <span>Total Paid to Date:</span>
-                <span style="color:#15803d;font-weight:700">₦${fmt(bal.termFeePaid + (bal.arrearsPaid || 0))}</span>
+                <span style="color:#15803d;font-weight:700">₦${fmt(bal.totalPaidAll !== undefined ? bal.totalPaidAll : (bal.termFeePaid + (bal.arrearsPaid || 0)))}</span>
               </div>
               ${bal.arrearsBalance > 0 ? `
               <div class="fee-mini-row" style="color:#b45309">
                 <span>Past Arrears Balance:</span>
                 <b>₦${fmt(bal.arrearsBalance)}</b>
+              </div>` : ''}
+              ${((bal.optionalBalance || 0) + (bal.compulsoryBalance || 0)) > 0 ? `
+              <div class="fee-mini-row" style="color:#0369a1">
+                <span>Items / Comp. Bal:</span>
+                <b>₦${fmt((bal.optionalBalance || 0) + (bal.compulsoryBalance || 0))}</b>
+              </div>` : ''}
+              ${(bal.externalExamBalance || 0) > 0 ? `
+              <div class="fee-mini-row" style="color:#c2410c">
+                <span>Ext. Exams Bal (${(bal.externalExamDetails || []).filter(e => !e.isPaid && e.balance > 0).map(e => e.id === 'waec_fee' ? 'WAEC' : (e.id === 'neco_fee' ? 'NECO' : (e.id === 'mock_exams_fee' ? 'Mock' : e.label.split(' ')[0]))).join(', ') || 'Ext'}):</span>
+                <b>₦${fmt(bal.externalExamBalance)}</b>
               </div>` : ''}
               <div class="outstanding-badge">
                 <div class="out-lbl">OUTSTANDING BALANCE DUE</div>

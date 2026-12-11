@@ -761,7 +761,8 @@ class RichVineDB {
       practical:        { id: "practical",        label: "Practical",                     scope: "term",    aliases: ["practical", "practical_fee"] },
       flsc_exam:        { id: "flsc_exam",        label: "FLSC (Basic 5 External Exam)",  scope: "session", aliases: ["flsc_exam"], external: true },
       bece_fee:         { id: "bece_fee",         label: "BECE (Junior WAEC)",            scope: "session", aliases: ["bece_fee", "bece_exam_fee"], external: true },
-      waec_fee:         { id: "waec_fee",         label: "WAEC Examination Fee",          scope: "session", aliases: ["waec_fee", "waec_exam_fee"], external: true },
+      waec_fee:         { id: "waec_fee",         label: "WAEC Examination Fee",          scope: "session", aliases: ["waec_fee", "waec_exam_fee"], external: true, examTail: true },
+      neco_fee:         { id: "neco_fee",         label: "NECO Examination Fee (Optional)", scope: "session", aliases: ["neco_fee", "neco_exam_fee"], external: true, optionalExam: true, examTail: true },
       mock_exams_fee:   { id: "mock_exams_fee",   label: "Mock Exam (2nd Term)",          scope: "session", aliases: ["mock_exams_fee"], external: true }
     };
   }
@@ -795,6 +796,7 @@ class RichVineDB {
     if (isBasic5) externalIds.push("flsc_exam");
     if (isJSS3) externalIds.push("bece_fee");
     if (isSS3) externalIds.push("waec_fee", "mock_exams_fee");
+    const optionalExternalIds = isSS3 ? ["neco_fee"] : [];
 
     const requiredIds = isFirstTerm ? termIds.slice() : termIds.concat(externalIds);
     const upcomingIds = isFirstTerm ? externalIds.slice() : [];
@@ -803,6 +805,8 @@ class RichVineDB {
       label: catalog[id]?.label || id,
       scope: catalog[id]?.scope || "term",
       external: !!catalog[id]?.external,
+      optionalExam: !!catalog[id]?.optionalExam,
+      examTail: !!catalog[id]?.examTail,
       dueBy: catalog[id]?.external ? "2nd Term" : term
     });
 
@@ -814,6 +818,8 @@ class RichVineDB {
       requiredFees: requiredIds.map(toFee),
       upcomingIds,
       upcomingFees: upcomingIds.map(toFee),
+      optionalExternalIds,
+      optionalExternalFees: optionalExternalIds.map(toFee),
       externalIds
     };
   }
@@ -885,9 +891,29 @@ class RichVineDB {
 
     const feeDetails = rules.requiredFees.map(describe);
     const upcomingDetails = rules.upcomingFees.map(describe);
+    const optionalExternalDetails = (rules.optionalExternalFees || []).map(rf => {
+      const expected = r2(parse(expectedMap[rf.id]));
+      const paid = this._sumPaidForFee(payments, catalog[rf.id], cfg);
+      const balance = expected > 0 ? r2(Math.max(0, expected - paid)) : 0;
+      const isPaid = expected > 0 ? paid >= expected - 0.009 : true;
+      return { ...rf, expected, paid, balance, isPaid };
+    });
+
     const unpaidFees = feeDetails.filter(f => !f.isPaid);
     const paidFeeIds = feeDetails.filter(f => f.isPaid).map(f => f.id);
     const nonTuition = feeDetails.filter(f => f.id !== "tuition");
+
+    // Combined external exam view across compulsory (2nd/3rd term), upcoming (1st term), and optional (NECO)
+    const extSeen = new Set();
+    const externalExamDetails = [];
+    [...feeDetails.filter(f => f.external), ...upcomingDetails, ...optionalExternalDetails].forEach(f => {
+      if (extSeen.has(f.id)) return;
+      extSeen.add(f.id);
+      if (f.expected > 0 || f.paid > 0) externalExamDetails.push(f);
+    });
+    const unincludedExternalList = [...upcomingDetails, ...optionalExternalDetails];
+    const unincludedExternalExpected = r2(unincludedExternalList.reduce((s, f) => s + f.expected, 0));
+    const unincludedExternalBalance = r2(unincludedExternalList.reduce((s, f) => s + f.balance, 0));
 
     return {
       learnerType: rules.learnerType,
@@ -895,6 +921,13 @@ class RichVineDB {
       requiredFees: rules.requiredFees,
       feeDetails,
       upcomingFees: upcomingDetails,
+      optionalExternalFees: optionalExternalDetails,
+      externalExamDetails,
+      externalExamExpected: r2(externalExamDetails.reduce((s, f) => s + f.expected, 0)),
+      externalExamPaid: r2(externalExamDetails.reduce((s, f) => s + Math.min(f.paid, f.expected || f.paid), 0)),
+      externalExamBalance: r2(externalExamDetails.reduce((s, f) => s + f.balance, 0)),
+      unincludedExternalExpected,
+      unincludedExternalBalance,
       paidFeeIds,
       unpaidFees,
       compulsoryExpected: r2(nonTuition.reduce((s, f) => s + f.expected, 0)),
@@ -1074,6 +1107,13 @@ class RichVineDB {
       unpaidFees: [],
       feeDetails: [],
       upcomingFees: [],
+      optionalExternalFees: [],
+      externalExamDetails: [],
+      externalExamExpected: 0,
+      externalExamPaid: 0,
+      externalExamBalance: 0,
+      unincludedExternalExpected: 0,
+      unincludedExternalBalance: 0,
       compulsoryExpected: 0,
       compulsoryPaid: 0,
       compulsoryBalance: 0,
@@ -1091,8 +1131,17 @@ class RichVineDB {
     const compulsoryExpected = isHistoricalView ? parse(snap.compulsoryExpected || 0) : (Number(compStatus.compulsoryExpected) || 0);
     const optionalExpected = isHistoricalView ? parse(snap.optionalExpected || 0) : (Number(optStatus.optionalExpected) || 0);
     const optionalBalance = isHistoricalView ? Math.max(0, parse(snap.optionalBalance || 0)) : (Number(optStatus.optionalBalance) || 0);
-    const totalBill = Math.round((termFee + openingArrears + compulsoryExpected + optionalExpected) * 100) / 100;
-    const totalOutstanding = Math.max(0, Math.round((tuitionOutstanding + compulsoryBalance + optionalBalance) * 100) / 100);
+    const unincludedExtExp = isHistoricalView ? parse(snap.unincludedExternalExpected || 0) : (Number(compStatus.unincludedExternalExpected) || 0);
+    const unincludedExtBal = isHistoricalView ? Math.max(0, parse(snap.unincludedExternalBalance || 0)) : (Number(compStatus.unincludedExternalBalance) || 0);
+    const externalExamExpected = isHistoricalView ? parse(snap.externalExamExpected || 0) : (Number(compStatus.externalExamExpected) || 0);
+    const externalExamPaid = isHistoricalView ? Math.max(0, externalExamExpected - parse(snap.externalExamBalance || 0)) : (Number(compStatus.externalExamPaid) || 0);
+    const externalExamBalance = isHistoricalView ? Math.max(0, parse(snap.externalExamBalance || 0)) : (Number(compStatus.externalExamBalance) || 0);
+
+    // Total Bill & Total Debt ALWAYS include stated external exams (WAEC, NECO Optional, Mock, BECE, FLSC)
+    const clearanceTotal = Math.round((termFee + openingArrears + compulsoryExpected + optionalExpected) * 100) / 100;
+    const clearanceOutstanding = Math.max(0, Math.round((tuitionOutstanding + compulsoryBalance + optionalBalance) * 100) / 100);
+    const totalBill = Math.round((clearanceTotal + unincludedExtExp) * 100) / 100;
+    const totalOutstanding = Math.max(0, Math.round((clearanceOutstanding + unincludedExtBal) * 100) / 100);
     const isCleared = isHistoricalView
       ? (totalOutstanding <= 0)
       : ((tuitionOutstanding <= 0) && compStatus.allCompulsoryPaid && optStatus.allOptionalPaid);
@@ -1115,6 +1164,13 @@ class RichVineDB {
       unpaidCompulsoryFees: compStatus.unpaidFees,
       compulsoryFeeDetails: compStatus.feeDetails || [],
       upcomingCompulsoryFees: compStatus.upcomingFees || [],
+      optionalExternalFees: compStatus.optionalExternalFees || [],
+      externalExamDetails: compStatus.externalExamDetails || [],
+      externalExamExpected: externalExamExpected,
+      externalExamPaid: externalExamPaid,
+      externalExamBalance: externalExamBalance,
+      unincludedExternalExpected: unincludedExtExp,
+      unincludedExternalBalance: unincludedExtBal,
       compulsoryExpected: compulsoryExpected,
       compulsoryBalance: compulsoryBalance,
       optionalFeeDetails: optStatus.feeDetails || [],
@@ -1124,9 +1180,8 @@ class RichVineDB {
       optionalBalance: optionalBalance,
       allOptionalPaid: isHistoricalView ? (optionalBalance <= 0) : optStatus.allOptionalPaid,
       totalBill: totalBill,
-      // Unified clearance = Tuition + Arrears + Compulsory Fees + Optional Items Given
-      clearanceTotal: totalBill,
-      clearanceOutstanding: totalOutstanding,
+      clearanceTotal: clearanceTotal,
+      clearanceOutstanding: clearanceOutstanding,
       allCompulsoryPaid: isHistoricalView ? (compulsoryBalance <= 0) : compStatus.allCompulsoryPaid,
       isCleared: isCleared,
       financialHistory: history
@@ -1134,7 +1189,7 @@ class RichVineDB {
   }
 
   // Strictly builds remaining unpaid fee items in settlement priority order:
-  // 1) Opening Arrears -> 2) Optional items given -> 3) Compulsory fees -> 4) Current Term Tuition last
+  // 1) Opening Arrears -> 2) Optional items -> 3) Compulsory fees (excl. WAEC/NECO) -> 4) Term Tuition -> 5) WAEC & NECO LAST
   static buildStudentRemainingFeeItems(studentId, opts = {}) {
     const student = this.getStudentById(studentId);
     if (!student) return null;
@@ -1143,6 +1198,7 @@ class RichVineDB {
     const compCatalog = this.getCompulsoryFeeCatalog();
     const optCatalog = this.getOptionalItemsCatalog();
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const includeExternal = opts.includeUpcomingExternal !== undefined ? Boolean(opts.includeUpcomingExternal) : true;
 
     const items = [];
 
@@ -1172,10 +1228,11 @@ class RichVineDB {
       });
     });
 
-    // 3. Compulsory Fees THIRD
+    // 3. Regular Compulsory Fees (and Mock/BECE/FLSC when not WAEC/NECO tail) THIRD
     let compulsoryRemaining = 0;
+    const tailIds = new Set(["waec_fee", "neco_fee"]);
     (bal.compulsoryFeeDetails || []).forEach(f => {
-      if (f.id === "tuition" || f.isPaid) return;
+      if (f.id === "tuition" || tailIds.has(f.id) || f.isPaid) return;
       const amt = r2(Math.max(0, f.balance || 0));
       if (amt <= 0) return;
       compulsoryRemaining = r2(compulsoryRemaining + amt);
@@ -1186,8 +1243,23 @@ class RichVineDB {
         description: "Compulsory fee settlement"
       });
     });
+    let upcomingRemaining = 0;
+    if (includeExternal) {
+      (bal.upcomingCompulsoryFees || []).forEach(u => {
+        if (tailIds.has(u.id) || u.isPaid) return;
+        const amt = r2(Math.max(0, u.balance || 0));
+        if (amt <= 0) return;
+        upcomingRemaining = r2(upcomingRemaining + amt);
+        items.push({
+          category: compCatalog[u.id]?.aliases?.[0] || u.id,
+          categoryName: u.label,
+          amount: amt,
+          description: "External exam settled before WAEC/NECO"
+        });
+      });
+    }
 
-    // 4. Current Term Tuition LAST
+    // 4. Current Term Tuition FOURTH (before WAEC & NECO)
     const tuitionRemaining = r2(Math.max(0, bal.termFeeBalance || 0));
     if (tuitionRemaining > 0) {
       items.push({
@@ -1198,21 +1270,32 @@ class RichVineDB {
       });
     }
 
-    let upcomingRemaining = 0;
-    if (opts.includeUpcomingExternal) {
-      (bal.upcomingCompulsoryFees || []).forEach(u => {
-        if (u.isPaid) return;
-        const amt = r2(Math.max(0, u.balance || 0));
-        if (amt <= 0) return;
+    // 5. WAEC & NECO LAST
+    let externalTailRemaining = 0;
+    const allTailSources = [
+      ...(bal.compulsoryFeeDetails || []).filter(f => f.id === "waec_fee"),
+      ...(includeExternal ? (bal.upcomingCompulsoryFees || []).filter(u => u.id === "waec_fee") : []),
+      ...(includeExternal ? (bal.optionalExternalFees || []).filter(o => o.id === "neco_fee") : [])
+    ];
+    const seenTail = new Set();
+    allTailSources.forEach(t => {
+      if (seenTail.has(t.id) || t.isPaid) return;
+      seenTail.add(t.id);
+      const amt = r2(Math.max(0, t.balance || 0));
+      if (amt <= 0) return;
+      externalTailRemaining = r2(externalTailRemaining + amt);
+      if (!bal.compulsoryFeeDetails.some(c => c.id === t.id && !c.isPaid)) {
         upcomingRemaining = r2(upcomingRemaining + amt);
-        items.push({
-          category: compCatalog[u.id]?.aliases?.[0] || u.id,
-          categoryName: u.label,
-          amount: amt,
-          description: "External exam settled early"
-        });
+      } else {
+        compulsoryRemaining = r2(compulsoryRemaining + amt);
+      }
+      items.push({
+        category: compCatalog[t.id]?.aliases?.[0] || t.id,
+        categoryName: t.label,
+        amount: amt,
+        description: t.optionalExam ? "NECO (Optional) settlement" : "WAEC settlement"
       });
-    }
+    });
 
     const totalAmount = r2(items.reduce((s, it) => s + (Number(it.amount) || 0), 0));
     return {
@@ -1222,13 +1305,14 @@ class RichVineDB {
       optionalRemaining,
       compulsoryRemaining,
       tuitionRemaining,
+      externalTailRemaining,
       upcomingRemaining,
       itemCount: items.length
     };
   }
 
   // Auto-waterfall allocation when tuition/lump-sum payment is logged for a learner:
-  // 1) Opening Arrears FIRST (above all things) -> 2) Optional Items Given -> 3) Compulsory Fees -> 4) Term Tuition LAST
+  // 1) Opening Arrears -> 2) Optional Items Given -> 3) Regular Compulsory Fees (+ Mock) -> 4) Term Tuition -> 5) WAEC & NECO LAST
   static allocateTuitionWaterfall(studentId, rawItems = [], opts = {}) {
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
     const normalized = (Array.isArray(rawItems) ? rawItems : []).map(it => ({
@@ -1240,26 +1324,42 @@ class RichVineDB {
     })).filter(it => it.amount > 0);
 
     if (!studentId || opts.skipWaterfall || normalized.length === 0) {
-      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, allocatedExternalTail: 0, wasAutoAllocated: false };
     }
 
     const bal = this.getStudentBalance(studentId);
     if (!bal) {
-      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+      return { items: normalized, allocatedArrears: 0, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, allocatedExternalTail: 0, wasAutoAllocated: false };
     }
 
     const compCatalog = this.getCompulsoryFeeCatalog();
     const optCatalog = this.getOptionalItemsCatalog();
     const pendingArrears = r2(Math.max(0, Number(bal.arrearsBalance) || 0));
+    const pendingTermFee = r2(Math.max(0, Number(bal.termFeeBalance) || 0));
 
-    // Clone unpaid balances and subtract any explicit non-tuition items already on this receipt
+    // Clone unpaid balances across all buckets and subtract explicit non-tuition items already on this receipt
     const pendingOpt = {};
     (bal.optionalFeeDetails || []).forEach(f => {
       if (!f.isPaid && f.balance > 0) pendingOpt[f.id] = r2(f.balance);
     });
-    const pendingComp = {};
+
+    const tailIds = new Set(["waec_fee", "neco_fee"]);
+    const pendingRegularComp = {};
+    const pendingNonTailExt = {};
+    const pendingTailExt = {};
+
     (bal.compulsoryFeeDetails || []).forEach(f => {
-      if (f.id !== "tuition" && !f.isPaid && f.balance > 0) pendingComp[f.id] = r2(f.balance);
+      if (f.id === "tuition" || f.isPaid || !(f.balance > 0)) return;
+      if (tailIds.has(f.id)) pendingTailExt[f.id] = r2(f.balance);
+      else pendingRegularComp[f.id] = r2(f.balance);
+    });
+    (bal.upcomingCompulsoryFees || []).forEach(u => {
+      if (u.isPaid || !(u.balance > 0)) return;
+      if (tailIds.has(u.id)) pendingTailExt[u.id] = r2(u.balance);
+      else pendingNonTailExt[u.id] = r2(u.balance);
+    });
+    (bal.optionalExternalFees || []).forEach(o => {
+      if (!o.isPaid && o.balance > 0) pendingTailExt[o.id] = r2(o.balance);
     });
 
     const explicitOtherItems = [];
@@ -1279,14 +1379,21 @@ class RichVineDB {
           }
         });
         Object.entries(compCatalog).forEach(([id, def]) => {
-          if (id !== "tuition" && (def.aliases || [id]).includes(it.category) && pendingComp[id] > 0) {
-            pendingComp[id] = r2(Math.max(0, pendingComp[id] - it.amount));
+          if (id !== "tuition" && (def.aliases || [id]).includes(it.category)) {
+            if (pendingRegularComp[id] > 0) pendingRegularComp[id] = r2(Math.max(0, pendingRegularComp[id] - it.amount));
+            if (pendingNonTailExt[id] > 0) pendingNonTailExt[id] = r2(Math.max(0, pendingNonTailExt[id] - it.amount));
+            if (pendingTailExt[id] > 0) pendingTailExt[id] = r2(Math.max(0, pendingTailExt[id] - it.amount));
           }
         });
       }
     });
 
-    const hasPendingOther = Object.values(pendingOpt).some(v => v > 0) || Object.values(pendingComp).some(v => v > 0);
+    const hasPendingOther =
+      Object.values(pendingOpt).some(v => v > 0) ||
+      Object.values(pendingRegularComp).some(v => v > 0) ||
+      Object.values(pendingNonTailExt).some(v => v > 0) ||
+      Object.values(pendingTailExt).some(v => v > 0);
+
     if (tuitionPool <= 0 || !hasPendingOther) {
       const staticTuition = normalized
         .filter(it => this.isTuitionCategory(it.category, it.categoryName))
@@ -1299,6 +1406,7 @@ class RichVineDB {
         allocatedOptional: 0,
         allocatedCompulsory: 0,
         allocatedTuition: staticTerm,
+        allocatedExternalTail: 0,
         wasAutoAllocated: false
       };
     }
@@ -1307,8 +1415,9 @@ class RichVineDB {
     let allocatedArrears = 0;
     let allocatedOptional = 0;
     let allocatedCompulsory = 0;
+    let allocatedExternalTail = 0;
 
-    // Step 1: Opening Arrears FIRST (above all things)
+    // Stage 1: Opening Arrears FIRST (above all things)
     if (pendingArrears > 0 && tuitionPool > 0) {
       allocatedArrears = r2(Math.min(tuitionPool, pendingArrears));
       if (allocatedArrears > 0) {
@@ -1323,7 +1432,7 @@ class RichVineDB {
       }
     }
 
-    // Step 2: Optional Items Given SECOND (Regular Uniform, Sport Wear, Textbooks)
+    // Stage 2: Optional Items Given SECOND (Regular Uniform, Sport Wear, Textbooks)
     (bal.optionalFeeDetails || []).forEach(f => {
       if (tuitionPool <= 0) return;
       const due = pendingOpt[f.id] || 0;
@@ -1343,10 +1452,10 @@ class RichVineDB {
       }
     });
 
-    // Step 3: Compulsory Fees THIRD
+    // Stage 3: Regular Compulsory Fees (+ non-WAEC/NECO exams due) BEFORE Term Tuition & WAEC/NECO
     (bal.compulsoryFeeDetails || []).forEach(f => {
-      if (f.id === "tuition" || tuitionPool <= 0) return;
-      const due = pendingComp[f.id] || 0;
+      if (f.id === "tuition" || tailIds.has(f.id) || tuitionPool <= 0) return;
+      const due = pendingRegularComp[f.id] || 0;
       if (due <= 0) return;
       const deduct = r2(Math.min(tuitionPool, due));
       if (deduct > 0) {
@@ -1358,13 +1467,67 @@ class RichVineDB {
           details: {}
         });
         tuitionPool = r2(tuitionPool - deduct);
-        pendingComp[f.id] = r2(due - deduct);
+        pendingRegularComp[f.id] = r2(due - deduct);
         allocatedCompulsory = r2(allocatedCompulsory + deduct);
       }
     });
 
-    // Step 4: Remainder stays on Current Term School Fees / Tuition LAST
-    const allocatedTuition = r2(Math.max(0, tuitionPool));
+    // Stage 4: Current Term Tuition FOURTH (capped if Stage 5 external exams remain, so surplus flows to Mock/WAEC/NECO)
+    const hasStage5 =
+      Object.values(pendingNonTailExt).some(v => v > 0) ||
+      Object.values(pendingTailExt).some(v => v > 0);
+    let allocatedTuition = 0;
+    if (tuitionPool > 0 && pendingTermFee > 0) {
+      allocatedTuition = hasStage5 ? r2(Math.min(tuitionPool, pendingTermFee)) : r2(tuitionPool);
+      tuitionPool = r2(tuitionPool - allocatedTuition);
+    }
+
+    // Stage 5: External Exams LAST — Mock/BECE/FLSC (if upcoming), then WAEC, then NECO (Optional) LAST
+    (bal.upcomingCompulsoryFees || []).forEach(u => {
+      if (tailIds.has(u.id) || tuitionPool <= 0) return;
+      const due = pendingNonTailExt[u.id] || 0;
+      if (due <= 0) return;
+      const deduct = r2(Math.min(tuitionPool, due));
+      if (deduct > 0) {
+        allocatedItems.push({
+          category: compCatalog[u.id]?.aliases?.[0] || u.id,
+          categoryName: u.label,
+          amount: deduct,
+          description: "Auto-deducted (External Exam)",
+          details: {}
+        });
+        tuitionPool = r2(tuitionPool - deduct);
+        pendingNonTailExt[u.id] = r2(due - deduct);
+        allocatedExternalTail = r2(allocatedExternalTail + deduct);
+      }
+    });
+
+    ["waec_fee", "neco_fee"].forEach(tailId => {
+      if (tuitionPool <= 0) return;
+      const due = pendingTailExt[tailId] || 0;
+      if (due <= 0) return;
+      const deduct = r2(Math.min(tuitionPool, due));
+      if (deduct > 0) {
+        const feeDef = compCatalog[tailId];
+        allocatedItems.push({
+          category: feeDef?.aliases?.[0] || tailId,
+          categoryName: feeDef?.label || tailId,
+          amount: deduct,
+          description: tailId === "neco_fee" ? "Auto-deducted last (NECO Optional)" : "Auto-deducted last (WAEC)",
+          details: {}
+        });
+        tuitionPool = r2(tuitionPool - deduct);
+        pendingTailExt[tailId] = r2(due - deduct);
+        allocatedExternalTail = r2(allocatedExternalTail + deduct);
+      }
+    });
+
+    // Any extra surplus beyond all stated bills stays on Term Tuition so zero kobo is lost
+    if (tuitionPool > 0) {
+      allocatedTuition = r2(allocatedTuition + tuitionPool);
+      tuitionPool = 0;
+    }
+
     if (allocatedTuition > 0 && firstTuitionItem) {
       allocatedItems.push({
         category: firstTuitionItem.category || "school_fees",
@@ -1395,7 +1558,8 @@ class RichVineDB {
       allocatedOptional,
       allocatedCompulsory,
       allocatedTuition,
-      wasAutoAllocated: (allocatedOptional > 0 || allocatedCompulsory > 0)
+      allocatedExternalTail,
+      wasAutoAllocated: (allocatedOptional > 0 || allocatedCompulsory > 0 || allocatedExternalTail > 0)
     };
   }
 
@@ -1404,7 +1568,7 @@ class RichVineDB {
     if (!student) return { settled: false, reason: "not_found", totalAmount: 0, itemCount: 0 };
 
     const rem = this.buildStudentRemainingFeeItems(studentId, {
-      includeUpcomingExternal: Boolean(opts.includeUpcomingExternal)
+      includeUpcomingExternal: opts.includeUpcomingExternal !== undefined ? Boolean(opts.includeUpcomingExternal) : true
     });
     if (!rem || rem.items.length === 0 || rem.totalAmount <= 0) {
       return { settled: false, reason: "already_cleared", totalAmount: 0, itemCount: 0 };
@@ -2045,7 +2209,8 @@ class RichVineDB {
       if ((s.status || "Active") !== "Active") return; // Never wipe or alter Withdrawn/Graduated/Inactive records
 
       const bal = this.getStudentBalance(s.id) || {};
-      const closingBalance = Math.max(0, Number(bal.clearanceOutstanding !== undefined ? bal.clearanceOutstanding : bal.totalOutstanding) || 0);
+      const sameSession = targetSession === prevSession;
+      const closingBalance = Math.max(0, Number(sameSession ? bal.clearanceOutstanding : bal.totalOutstanding) || 0);
 
       s.financialHistory = Array.isArray(s.financialHistory) ? s.financialHistory : [];
       s.financialHistory.push({
@@ -2061,6 +2226,10 @@ class RichVineDB {
         compulsoryBalance: Number(bal.compulsoryBalance) || 0,
         optionalExpected: Number(bal.optionalExpected) || 0,
         optionalBalance: Number(bal.optionalBalance) || 0,
+        externalExamExpected: Number(bal.externalExamExpected) || 0,
+        externalExamBalance: Number(bal.externalExamBalance) || 0,
+        unincludedExternalExpected: Number(bal.unincludedExternalExpected) || 0,
+        unincludedExternalBalance: Number(bal.unincludedExternalBalance) || 0,
         totalBill: Number(bal.totalBill) || 0,
         closingBalance,
         rolledOverTo: `${targetSession} (${targetTerm})`,
