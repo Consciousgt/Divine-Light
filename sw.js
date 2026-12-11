@@ -1,8 +1,8 @@
 /**
- * BursarIQ Service Worker v5
+ * BursarIQ Service Worker v6
  * Offline-first PWA caching for Desktop, Tablet, iOS, and Android
  */
-const CACHE_NAME = 'bursariq-v5';
+const CACHE_NAME = 'bursariq-v6';
 const OFFLINE_URL = './index.html';
 
 const PRE_CACHE = [

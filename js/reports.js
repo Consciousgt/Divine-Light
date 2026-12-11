@@ -362,23 +362,23 @@ const RichVineReports = (() => {
 
       <div class="bal-cards" style="grid-template-columns:repeat(5,1fr)">
         <div class="bal-card" style="background:#f1f5f9">
-          <div class="lbl">Term Fee Expected</div>
-          <div class="val" style="color:#0f172a">${currency}${bal.termFeeExpected.toLocaleString()}</div>
+          <div class="lbl">Total Bill Expected</div>
+          <div class="val" style="color:#0f172a">${currency}${(bal.totalBill || bal.termFeeExpected).toLocaleString()}</div>
         </div>
         <div class="bal-card" style="background:#ecfdf5;border:1px solid #10b981">
-          <div class="lbl">Paid So Far</div>
-          <div class="val" style="color:#047857">${currency}${bal.termFeePaid.toLocaleString()}</div>
+          <div class="lbl">Total Paid So Far</div>
+          <div class="val" style="color:#047857">${currency}${bal.totalPaidAll.toLocaleString()}</div>
         </div>
         <div class="bal-card" style="background:#fef3c7;border:1px solid #f59e0b">
-          <div class="lbl">Arrears Balance</div>
-          <div class="val" style="color:#b45309">${currency}${bal.arrearsBalance.toLocaleString()}</div>
+          <div class="lbl">Optional / Comp. Due</div>
+          <div class="val" style="color:#b45309">${currency}${((bal.optionalBalance || 0) + (bal.compulsoryBalance || 0)).toLocaleString()}</div>
         </div>
         <div class="bal-card" style="background:#fee2e2;border:1px solid #ef4444">
-          <div class="lbl">Term Fee Remaining</div>
-          <div class="val" style="color:#b91c1c">${currency}${bal.termFeeBalance.toLocaleString()}</div>
+          <div class="lbl">Tuition / Arrears Due</div>
+          <div class="val" style="color:#b91c1c">${currency}${(bal.tuitionOutstanding !== undefined ? bal.tuitionOutstanding : (bal.arrearsBalance + bal.termFeeBalance)).toLocaleString()}</div>
         </div>
         <div class="bal-card" style="background:#ede9fe;border:1px solid #8b5cf6">
-          <div class="lbl">Total Outstanding</div>
+          <div class="lbl">Total Debt Remaining</div>
           <div class="val" style="color:#6d28d9">${currency}${bal.totalOutstanding.toLocaleString()}</div>
         </div>
       </div>

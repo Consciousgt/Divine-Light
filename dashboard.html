@@ -633,7 +633,6 @@
         flex: 1 1 auto !important;
         min-height: 0 !important;
         overflow: hidden !important;
-        height: 100% !important;
       }
       @keyframes modalSheetSlideUp {
         from { transform: translateY(100%); }
@@ -1217,6 +1216,20 @@
         min-height: 36px;
       }
     }
+    @media (max-width: 640px) {
+      #live-clock-badge,
+      #header-bursariq-pill {
+        display: none !important;
+      }
+      #main {
+        padding: 14px 12px 24px !important;
+        margin-top: 68px !important;
+      }
+      #header {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+      }
+    }
   </style>
 
 </head>
@@ -1362,7 +1375,7 @@
     <span id="live-clock-time">--:--:--</span>
   </div>
   <span class="session-badge" id="dash-session">2026/2027 — 1st Term</span>
-  <button class="btn-logout btn-logout" onclick="sessionStorage.clear();window.location.href='admin/index.html'"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  <button type="button" class="btn-logout" onclick="RichVineAuth.logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
 </header>
 
 <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
@@ -2266,7 +2279,7 @@
             <!-- Quick Add Preset Chips -->
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
               <span style="font-size:11px;color:#64748b;align-self:center;font-weight:600">Quick Add:</span>
-              <button type="button" class="btn-sm" style="background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;font-size:11px;padding:3px 10px;border-radius:12px;cursor:pointer" onclick="RichVineApp.addAdditionalFeeRow('ICT &amp; Digital CBT Levy', 5000)">+ ICT &amp; CBT Levy (₦5,000)</button>
+              <button type="button" class="btn-sm" style="background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;font-size:11px;padding:3px 10px;border-radius:12px;cursor:pointer" onclick="RichVineApp.addAdditionalFeeRow('ICT Levy', 5000)">+ ICT Levy (₦5,000)</button>
               <button type="button" class="btn-sm" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:11px;padding:3px 10px;border-radius:12px;cursor:pointer" onclick="RichVineApp.addAdditionalFeeRow('School Development / PTA Levy', 3000)">+ Development / PTA (₦3,000)</button>
               <button type="button" class="btn-sm" style="background:#fef3c7;color:#b45309;border:1px solid #fde68a;font-size:11px;padding:3px 10px;border-radius:12px;cursor:pointer" onclick="RichVineApp.addAdditionalFeeRow('School Uniform &amp; Sport Wear', 12000)">+ Uniform &amp; Sport (₦12,000)</button>
               <button type="button" class="btn-sm" style="background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;font-size:11px;padding:3px 10px;border-radius:12px;cursor:pointer" onclick="RichVineApp.addAdditionalFeeRow('Textbooks &amp; Stationery Pack', 15000)">+ Textbooks &amp; Stationery (₦15,000)</button>
@@ -2527,7 +2540,7 @@
           <button class="btn-secondary btn-sm" style="background:#dc2626;color:#fff;border-color:#dc2626" onclick="RichVineReports.printExpensesStatement(document.getElementById('exp-timeframe-filter').value,document.getElementById('exp-period-filter').value,document.getElementById('exp-category-filter').value,document.getElementById('exp-section-filter')?.value)">
             <i class="fas fa-print"></i> Print PDF
           </button>
-          <button class="btn-secondary btn-sm" onclick="RichVineReports.downloadExpensesCSV(document.getElementById('exp-timeframe-filter')?.value||'all','All',document.getElementById('exp-category-filter').value,document.getElementById('exp-section-filter')?.value)">
+          <button class="btn-secondary btn-sm" onclick="RichVineReports.downloadExpensesCSV(document.getElementById('exp-timeframe-filter')?.value||'all',document.getElementById('exp-period-filter')?.value||'All',document.getElementById('exp-category-filter').value,document.getElementById('exp-section-filter')?.value)">
             <i class="fas fa-download"></i> Export CSV
           </button>
         </div>
@@ -3349,8 +3362,23 @@
               <div id="edit-s-upcoming-exams-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
             </div>
             <div style="margin-top:10px;padding:8px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px">
-              <span style="color:#0369a1;font-weight:600">Total Exam Clearance Payment (Tuition + Arrears + Compulsory Fees):</span>
+              <span style="color:#0369a1;font-weight:600">Total Bill to Pay (Optional Items + Compulsory + Tuition + Arrears):</span>
               <strong id="edit-s-clearance-total" style="color:#0c4a6e;font-size:14px">₦0.00</strong>
+            </div>
+          </div>
+          <div class="form-group full" id="edit-s-optional-box" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+              <strong style="font-size:12.5px;color:#92400e"><i class="fas fa-shopping-bag" style="color:#d97706"></i> Optional Items Given to Learner (Deducted First — Leave 0 if Not Taken)</strong>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+              <div>
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Sport Wear Cost (₦)</label>
+                <input id="edit-s-opt-sport" class="form-control" type="text" inputmode="decimal" placeholder="0.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
+              </div>
+              <div>
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Textbooks Total Cost (₦)</label>
+                <input id="edit-s-opt-textbook" class="form-control" type="text" inputmode="decimal" placeholder="0.00" oninput="RichVineApp.updateEditStudentClearanceTotal()">
+              </div>
             </div>
           </div>
           <div class="form-group full" id="edit-s-settlement-box" style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px">
@@ -3674,10 +3702,28 @@
               <div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px"><i class="fas fa-calendar-alt"></i> External Exams (Optional in 1st Term — Compulsory by 2nd Term)</div>
               <div id="enroll-upcoming-exams-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div>
             </div>
-            <div id="enroll-clearance-summary" style="margin-top:10px;padding:10px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px">
-              <div><span style="color:#0369a1;display:block;font-size:11px">Tuition + Arrears</span><strong id="enroll-sum-tuition" style="color:#0c4a6e">₦0.00</strong></div>
-              <div><span style="color:#0369a1;display:block;font-size:11px">Compulsory Fees (This Term)</span><strong id="enroll-sum-compulsory" style="color:#0c4a6e">₦0.00</strong></div>
-              <div><span style="color:#0369a1;display:block;font-size:11px;font-weight:700">Total Exam Clearance Payment</span><strong id="enroll-sum-clearance-total" style="color:#0369a1;font-size:14.5px">₦0.00</strong></div>
+          </div>
+
+          <!-- Optional Items Given to Learner + Total Bill Summary -->
+          <div class="form-group full" id="enroll-optional-items-box" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+              <strong style="font-size:12.5px;color:#92400e"><i class="fas fa-shopping-bag" style="color:#d97706"></i> Optional Items Given to Learner (Deducted First — Leave 0 if Not Taken)</strong>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px">
+              <div>
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Sport Wear Cost (₦)</label>
+                <input id="enroll-opt-sport" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00" oninput="RichVineApp.updateEnrollClearanceTotal()">
+              </div>
+              <div>
+                <label class="form-label" style="font-size:11.5px;color:#78350f;font-weight:700">Textbooks Total Cost (₦)</label>
+                <input id="enroll-opt-textbook" class="form-control" type="text" inputmode="decimal" value="0" placeholder="0.00" oninput="RichVineApp.updateEnrollClearanceTotal()">
+              </div>
+            </div>
+            <div id="enroll-clearance-summary" style="padding:10px 12px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;font-size:12px">
+              <div><span style="color:#92400e;display:block;font-size:11px">Optional Items Given (1st)</span><strong id="enroll-sum-optional" style="color:#b45309">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px">Compulsory Fees (2nd)</span><strong id="enroll-sum-compulsory" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px">Tuition + Arrears (Last)</span><strong id="enroll-sum-tuition" style="color:#0c4a6e">₦0.00</strong></div>
+              <div><span style="color:#0369a1;display:block;font-size:11px;font-weight:700">Total Bill to Pay</span><strong id="enroll-sum-clearance-total" style="color:#0369a1;font-size:14.5px">₦0.00</strong></div>
             </div>
           </div>
 
@@ -3698,7 +3744,8 @@
               </label>
             </div>
             <div id="enroll-fully-paid-summary" style="display:none;margin-top:6px;padding:7px 10px;background:#dcfce7;border:1px solid #86efac;border-radius:7px;font-size:11.5px;color:#166534;font-weight:600"></div>
-            <span style="font-size:11px;color:var(--gray-600);display:block;margin-top:4px">Checking "Already Fully Paid" settles tuition, arrears &amp; all compulsory fees stated for this learner.</span>
+            <div id="enroll-waterfall-preview" style="display:none;margin-top:6px;padding:7px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;font-size:11.5px;color:#1e40af;font-weight:600"></div>
+            <span style="font-size:11px;color:var(--gray-600);display:block;margin-top:4px">Deduction order: Optional Items Given → Compulsory Fees → School Fees Last.</span>
           </div>
 
           <div class="form-group">
@@ -3754,6 +3801,14 @@
     <form id="payment-form" onsubmit="RichVineApp.handlePaymentSubmit(event)">
       <div class="modal-body">
         <input type="hidden" id="pay-student-id">
+        <!-- Learner Picker (Shown when opened without pre-selecting a learner, e.g. Mobile Quick Pay) -->
+        <div id="pay-student-select-wrap" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:14px">
+          <label class="form-label" style="color:#0369a1;font-weight:700;margin-bottom:6px"><i class="fas fa-user-check"></i> Select Learner to Collect Payment *</label>
+          <input id="pay-student-search" class="form-control" type="text" placeholder="Filter by learner name, Reg No, or class..." oninput="RichVineApp.filterPaymentStudentSelect()" style="margin-bottom:8px">
+          <select id="pay-student-select" class="form-control" onchange="RichVineApp.onPaymentStudentSelected(this.value)">
+            <option value="">— Choose a Learner —</option>
+          </select>
+        </div>
         <!-- Student Info Band -->
         <div style="background:var(--sky-light);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;gap:16px;flex-wrap:wrap">
           <div><span style="font-size:11px;color:var(--gray-400)">STUDENT</span><br><b id="pay-modal-student-name">—</b></div>
@@ -3840,7 +3895,7 @@
           </div>
           <div class="form-group full">
             <label class="form-label">Session</label>
-            <select class="form-control" disabled><option>2026/2027</option></select>
+            <select id="pay-session" class="form-control" disabled><option>2026/2027</option></select>
           </div>
         </div>
       </div>

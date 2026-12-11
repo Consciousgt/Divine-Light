@@ -766,6 +766,13 @@ class RichVineDB {
     };
   }
 
+  static getOptionalItemsCatalog() {
+    return {
+      sport:    { id: "sport",    label: "Sport Wear", scope: "session", aliases: ["sport", "sport_wear"] },
+      textbook: { id: "textbook", label: "Textbooks",  scope: "session", aliases: ["textbook", "textbooks"] }
+    };
+  }
+
   static getCompulsoryFeeRules(learnerType = "Regular", studentClass = "", student = null, currentTerm = "") {
     const type = String(learnerType || "Regular").toLowerCase() === "new" ? "New" : "Regular";
     const cls = String(studentClass || student?.currentClass || "");
@@ -840,7 +847,7 @@ class RichVineDB {
     const catalog = this.getCompulsoryFeeCatalog();
     const payments = this.getPayments({ studentId });
     const expectedMap = (student.compulsoryFees && typeof student.compulsoryFees === "object") ? student.compulsoryFees : {};
-    const hasStatedCompulsory = Object.keys(expectedMap).length > 0;
+    const hasStatedCompulsory = Object.keys(expectedMap).length > 0 || Object.keys(student.optionalFees || {}).length > 0;
 
     const parse = (v) => {
       if (typeof v === "number") return isNaN(v) ? 0 : v;
@@ -893,6 +900,36 @@ class RichVineDB {
       compulsoryPaid: r2(nonTuition.reduce((s, f) => s + Math.min(f.paid, f.expected || f.paid), 0)),
       compulsoryBalance: r2(nonTuition.reduce((s, f) => s + f.balance, 0)),
       allCompulsoryPaid: unpaidFees.length === 0
+    };
+  }
+
+  static getStudentOptionalFeeStatus(studentId) {
+    const student = this.getStudentById(studentId);
+    if (!student) return null;
+    const cfg = this.getConfig() || {};
+    const catalog = this.getOptionalItemsCatalog();
+    const payments = this.getPayments({ studentId });
+    const optMap = (student.optionalFees && typeof student.optionalFees === "object") ? student.optionalFees : {};
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+    const feeDetails = [];
+    Object.entries(catalog).forEach(([id, def]) => {
+      const expected = r2(Number(optMap[id]) || 0);
+      if (expected <= 0) return;
+      const paid = r2(this._sumPaidForFee(payments, def, cfg));
+      const balance = r2(Math.max(0, expected - paid));
+      const isPaid = paid >= expected - 0.009;
+      feeDetails.push({ id, label: def.label, scope: def.scope, optional: true, expected, paid, balance, isPaid });
+    });
+
+    const unpaidFees = feeDetails.filter(f => !f.isPaid);
+    return {
+      feeDetails,
+      unpaidFees,
+      optionalExpected: r2(feeDetails.reduce((s, f) => s + f.expected, 0)),
+      optionalPaid: r2(feeDetails.reduce((s, f) => s + Math.min(f.paid, f.expected), 0)),
+      optionalBalance: r2(feeDetails.reduce((s, f) => s + f.balance, 0)),
+      allOptionalPaid: unpaidFees.length === 0
     };
   }
 
@@ -1027,7 +1064,7 @@ class RichVineDB {
 
     const arrearsBalance = Math.max(0, Math.round((openingArrears - arrearsPaid) * 100) / 100);
     const termFeeBalance = Math.max(0, Math.round((termFee - termPaid) * 100) / 100);
-    const totalOutstanding = Math.max(0, Math.round((arrearsBalance + termFeeBalance) * 100) / 100);
+    const tuitionOutstanding = Math.max(0, Math.round((arrearsBalance + termFeeBalance) * 100) / 100);
     const totalPaidAll = allStudentPayments.reduce((sum, p) => sum + parse(p.amount), 0);
     const compStatus = this.getStudentCompulsoryFeeStatus(student.id) || {
       learnerType: student.learnerType === "New" ? "New" : "Regular",
@@ -1039,9 +1076,23 @@ class RichVineDB {
       compulsoryBalance: 0,
       allCompulsoryPaid: true
     };
-    const isCleared = (totalOutstanding <= 0) && compStatus.allCompulsoryPaid;
+    const optStatus = this.getStudentOptionalFeeStatus(student.id) || {
+      feeDetails: [],
+      unpaidFees: [],
+      optionalExpected: 0,
+      optionalPaid: 0,
+      optionalBalance: 0,
+      allOptionalPaid: true
+    };
     const compulsoryBalance = isHistoricalView ? Math.max(0, parse(snap.compulsoryBalance || 0)) : (Number(compStatus.compulsoryBalance) || 0);
     const compulsoryExpected = isHistoricalView ? parse(snap.compulsoryExpected || 0) : (Number(compStatus.compulsoryExpected) || 0);
+    const optionalExpected = isHistoricalView ? parse(snap.optionalExpected || 0) : (Number(optStatus.optionalExpected) || 0);
+    const optionalBalance = isHistoricalView ? Math.max(0, parse(snap.optionalBalance || 0)) : (Number(optStatus.optionalBalance) || 0);
+    const totalBill = Math.round((termFee + openingArrears + compulsoryExpected + optionalExpected) * 100) / 100;
+    const totalOutstanding = Math.max(0, Math.round((tuitionOutstanding + compulsoryBalance + optionalBalance) * 100) / 100);
+    const isCleared = isHistoricalView
+      ? (totalOutstanding <= 0)
+      : ((tuitionOutstanding <= 0) && compStatus.allCompulsoryPaid && optStatus.allOptionalPaid);
 
     return {
       studentId: student.id,
@@ -1055,6 +1106,7 @@ class RichVineDB {
       openingArrears: openingArrears,
       arrearsBalance: arrearsBalance,
       arrearsPaid: arrearsPaid,
+      tuitionOutstanding: tuitionOutstanding,
       totalOutstanding: totalOutstanding,
       totalPaidAll: Math.round(totalPaidAll * 100) / 100,
       unpaidCompulsoryFees: compStatus.unpaidFees,
@@ -1062,25 +1114,67 @@ class RichVineDB {
       upcomingCompulsoryFees: compStatus.upcomingFees || [],
       compulsoryExpected: compulsoryExpected,
       compulsoryBalance: compulsoryBalance,
-      // Total amount that clears the learner for exams this term (tuition + arrears + compulsory bills)
-      clearanceTotal: Math.round((termFee + openingArrears + compulsoryExpected) * 100) / 100,
-      clearanceOutstanding: Math.round((totalOutstanding + compulsoryBalance) * 100) / 100,
-      allCompulsoryPaid: compStatus.allCompulsoryPaid,
+      optionalFeeDetails: optStatus.feeDetails || [],
+      unpaidOptionalFees: optStatus.unpaidFees || [],
+      optionalExpected: optionalExpected,
+      optionalPaid: Math.round((Number(optStatus.optionalPaid) || 0) * 100) / 100,
+      optionalBalance: optionalBalance,
+      allOptionalPaid: isHistoricalView ? (optionalBalance <= 0) : optStatus.allOptionalPaid,
+      totalBill: totalBill,
+      // Unified clearance = Tuition + Arrears + Compulsory Fees + Optional Items Given
+      clearanceTotal: totalBill,
+      clearanceOutstanding: totalOutstanding,
+      allCompulsoryPaid: isHistoricalView ? (compulsoryBalance <= 0) : compStatus.allCompulsoryPaid,
       isCleared: isCleared,
       financialHistory: history
     };
   }
 
+  // Strictly builds remaining unpaid fee items in settlement priority order:
+  // 1) Optional items given (Sport Wear, Textbooks) -> 2) Compulsory fees -> 3) Arrears & Tuition last
   static buildStudentRemainingFeeItems(studentId, opts = {}) {
     const student = this.getStudentById(studentId);
     if (!student) return null;
     const bal = this.getStudentBalance(studentId);
     if (!bal) return null;
-    const catalog = this.getCompulsoryFeeCatalog();
+    const compCatalog = this.getCompulsoryFeeCatalog();
+    const optCatalog = this.getOptionalItemsCatalog();
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
     const items = [];
-    const tuitionRemaining = r2(Math.max(0, bal.totalOutstanding || 0));
+
+    // 1. Optional Items Given FIRST
+    let optionalRemaining = 0;
+    (bal.optionalFeeDetails || []).forEach(f => {
+      if (f.isPaid) return;
+      const amt = r2(Math.max(0, f.balance || 0));
+      if (amt <= 0) return;
+      optionalRemaining = r2(optionalRemaining + amt);
+      items.push({
+        category: optCatalog[f.id]?.aliases?.[0] || f.id,
+        categoryName: f.label,
+        amount: amt,
+        description: "Optional item given settlement"
+      });
+    });
+
+    // 2. Compulsory Fees SECOND
+    let compulsoryRemaining = 0;
+    (bal.compulsoryFeeDetails || []).forEach(f => {
+      if (f.id === "tuition" || f.isPaid) return;
+      const amt = r2(Math.max(0, f.balance || 0));
+      if (amt <= 0) return;
+      compulsoryRemaining = r2(compulsoryRemaining + amt);
+      items.push({
+        category: compCatalog[f.id]?.aliases?.[0] || f.id,
+        categoryName: f.label,
+        amount: amt,
+        description: "Compulsory fee settlement"
+      });
+    });
+
+    // 3. Tuition / Arrears LAST
+    const tuitionRemaining = r2(Math.max(0, bal.tuitionOutstanding !== undefined ? bal.tuitionOutstanding : (bal.arrearsBalance + bal.termFeeBalance)));
     if (tuitionRemaining > 0) {
       items.push({
         category: "school_fees",
@@ -1090,20 +1184,6 @@ class RichVineDB {
       });
     }
 
-    let compulsoryRemaining = 0;
-    (bal.compulsoryFeeDetails || []).forEach(f => {
-      if (f.id === "tuition" || f.isPaid) return;
-      const amt = r2(Math.max(0, f.balance || 0));
-      if (amt <= 0) return;
-      compulsoryRemaining = r2(compulsoryRemaining + amt);
-      items.push({
-        category: catalog[f.id]?.aliases?.[0] || f.id,
-        categoryName: f.label,
-        amount: amt,
-        description: "Compulsory fee settlement"
-      });
-    });
-
     let upcomingRemaining = 0;
     if (opts.includeUpcomingExternal) {
       (bal.upcomingCompulsoryFees || []).forEach(u => {
@@ -1112,7 +1192,7 @@ class RichVineDB {
         if (amt <= 0) return;
         upcomingRemaining = r2(upcomingRemaining + amt);
         items.push({
-          category: catalog[u.id]?.aliases?.[0] || u.id,
+          category: compCatalog[u.id]?.aliases?.[0] || u.id,
           categoryName: u.label,
           amount: amt,
           description: "External exam settled early"
@@ -1124,10 +1204,162 @@ class RichVineDB {
     return {
       items,
       totalAmount,
-      tuitionRemaining,
+      optionalRemaining,
       compulsoryRemaining,
+      tuitionRemaining,
       upcomingRemaining,
       itemCount: items.length
+    };
+  }
+
+  // Auto-waterfall allocation when tuition/lump-sum payment is logged for a learner:
+  // Priority 1: Optional Items Given -> Priority 2: Compulsory Fees -> Priority 3: School Fees (Arrears -> Tuition)
+  static allocateTuitionWaterfall(studentId, rawItems = [], opts = {}) {
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const normalized = (Array.isArray(rawItems) ? rawItems : []).map(it => ({
+      category: it.category || "misc_1",
+      categoryName: it.categoryName || "Miscellaneous",
+      description: (it.description || "").trim(),
+      amount: r2(Number(it.amount) || 0),
+      details: it.details ? { ...it.details } : {}
+    })).filter(it => it.amount > 0);
+
+    if (!studentId || opts.skipWaterfall || normalized.length === 0) {
+      return { items: normalized, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+    }
+
+    const bal = this.getStudentBalance(studentId);
+    if (!bal) {
+      return { items: normalized, allocatedOptional: 0, allocatedCompulsory: 0, allocatedTuition: 0, wasAutoAllocated: false };
+    }
+
+    const compCatalog = this.getCompulsoryFeeCatalog();
+    const optCatalog = this.getOptionalItemsCatalog();
+
+    // Clone unpaid balances and subtract any explicit non-tuition items already on this receipt
+    const pendingOpt = {};
+    (bal.optionalFeeDetails || []).forEach(f => {
+      if (!f.isPaid && f.balance > 0) pendingOpt[f.id] = r2(f.balance);
+    });
+    const pendingComp = {};
+    (bal.compulsoryFeeDetails || []).forEach(f => {
+      if (f.id !== "tuition" && !f.isPaid && f.balance > 0) pendingComp[f.id] = r2(f.balance);
+    });
+
+    const explicitOtherItems = [];
+    let tuitionPool = 0;
+    let firstTuitionItem = null;
+
+    normalized.forEach(it => {
+      const isSpecificDaycareCycle = it.category === "daycare_fee" && it.details && it.details.month;
+      if (!isSpecificDaycareCycle && this.isTuitionCategory(it.category, it.categoryName)) {
+        tuitionPool = r2(tuitionPool + it.amount);
+        if (!firstTuitionItem) firstTuitionItem = it;
+      } else {
+        explicitOtherItems.push(it);
+        Object.entries(optCatalog).forEach(([id, def]) => {
+          if ((def.aliases || [id]).includes(it.category) && pendingOpt[id] > 0) {
+            pendingOpt[id] = r2(Math.max(0, pendingOpt[id] - it.amount));
+          }
+        });
+        Object.entries(compCatalog).forEach(([id, def]) => {
+          if (id !== "tuition" && (def.aliases || [id]).includes(it.category) && pendingComp[id] > 0) {
+            pendingComp[id] = r2(Math.max(0, pendingComp[id] - it.amount));
+          }
+        });
+      }
+    });
+
+    const hasPendingOther = Object.values(pendingOpt).some(v => v > 0) || Object.values(pendingComp).some(v => v > 0);
+    if (tuitionPool <= 0 || !hasPendingOther) {
+      const staticTuition = normalized
+        .filter(it => this.isTuitionCategory(it.category, it.categoryName))
+        .reduce((s, it) => r2(s + it.amount), 0);
+      return {
+        items: normalized,
+        allocatedOptional: 0,
+        allocatedCompulsory: 0,
+        allocatedTuition: staticTuition,
+        wasAutoAllocated: false
+      };
+    }
+
+    const allocatedItems = [];
+    let allocatedOptional = 0;
+    let allocatedCompulsory = 0;
+
+    // Step 1: Deduct full balances of Optional Items Given FIRST
+    (bal.optionalFeeDetails || []).forEach(f => {
+      if (tuitionPool <= 0) return;
+      const due = pendingOpt[f.id] || 0;
+      if (due <= 0) return;
+      const deduct = r2(Math.min(tuitionPool, due));
+      if (deduct > 0) {
+        allocatedItems.push({
+          category: optCatalog[f.id]?.aliases?.[0] || f.id,
+          categoryName: f.label,
+          amount: deduct,
+          description: `Auto-deducted first (Optional item given)`,
+          details: {}
+        });
+        tuitionPool = r2(tuitionPool - deduct);
+        pendingOpt[f.id] = r2(due - deduct);
+        allocatedOptional = r2(allocatedOptional + deduct);
+      }
+    });
+
+    // Step 2: Deduct Compulsory Fees SECOND
+    (bal.compulsoryFeeDetails || []).forEach(f => {
+      if (f.id === "tuition" || tuitionPool <= 0) return;
+      const due = pendingComp[f.id] || 0;
+      if (due <= 0) return;
+      const deduct = r2(Math.min(tuitionPool, due));
+      if (deduct > 0) {
+        allocatedItems.push({
+          category: compCatalog[f.id]?.aliases?.[0] || f.id,
+          categoryName: f.label,
+          amount: deduct,
+          description: `Auto-deducted (Compulsory fee)`,
+          details: {}
+        });
+        tuitionPool = r2(tuitionPool - deduct);
+        pendingComp[f.id] = r2(due - deduct);
+        allocatedCompulsory = r2(allocatedCompulsory + deduct);
+      }
+    });
+
+    // Step 3: Remainder stays on School Fees / Tuition LAST
+    const allocatedTuition = r2(Math.max(0, tuitionPool));
+    if (allocatedTuition > 0 && firstTuitionItem) {
+      allocatedItems.push({
+        category: firstTuitionItem.category || "school_fees",
+        categoryName: firstTuitionItem.categoryName || "Tuition Fees",
+        amount: allocatedTuition,
+        description: firstTuitionItem.description || "School fees / tuition (after item & compulsory deductions)",
+        details: firstTuitionItem.details ? { ...firstTuitionItem.details } : {}
+      });
+    }
+
+    // Combine explicit non-tuition items + auto-allocated items cleanly without duplicate category collisions
+    const combined = [...explicitOtherItems];
+    allocatedItems.forEach(ai => {
+      const existing = ai.category !== "misc_1" && ai.category !== "school_fees"
+        ? combined.find(x => x.category === ai.category)
+        : null;
+      if (existing) {
+        existing.amount = r2(existing.amount + ai.amount);
+        existing.description = existing.description ? `${existing.description}; ${ai.description}` : ai.description;
+      } else {
+        combined.push(ai);
+      }
+    });
+
+    return {
+      items: combined,
+      allocatedOptional,
+      allocatedCompulsory,
+      allocatedTuition,
+      wasAutoAllocated: (allocatedOptional > 0 || allocatedCompulsory > 0)
     };
   }
 
@@ -1461,6 +1693,16 @@ class RichVineDB {
     } else {
       student.compulsoryFees = {};
     }
+    if (student.optionalFees && typeof student.optionalFees === "object") {
+      const cleanOpt = {};
+      Object.entries(student.optionalFees).forEach(([k, v]) => {
+        const n = Math.round((Number(v) || 0) * 100) / 100;
+        if (n > 0) cleanOpt[k] = n;
+      });
+      student.optionalFees = cleanOpt;
+    } else {
+      student.optionalFees = {};
+    }
     const initialPaid = Number(student.initialPaid) || 0;
     const initialFullyPaid = Boolean(student.initialFullyPaid);
     const initialIncludeUpcoming = Boolean(student.initialIncludeUpcoming);
@@ -1479,8 +1721,10 @@ class RichVineDB {
     student._pendingUpload = true;
     db.students.unshift(student);
 
+    const optTotalAtEnroll = Object.values(student.optionalFees || {}).reduce((s, v) => s + (Number(v) || 0), 0);
     const log = this._buildLog("STUDENT_ENROLLED",
       `Enrolled ${student.firstName} ${student.lastName} into ${student.currentClass} | Term Fee: ₦${student.termFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` +
+      (optTotalAtEnroll > 0 ? ` | Optional Items: ₦${optTotalAtEnroll.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : "") +
       (student.arrears > 0 ? ` | Opening Arrears: ₦${student.arrears.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : "") +
       (initialFullyPaid ? ` | Already Fully Paid (All Set Fees) [Paid on ${initialPaymentDate}]`
         : (initialPaid > 0 ? ` | Initial Payment: ₦${initialPaid.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} [Paid on ${initialPaymentDate}]` : ""))
@@ -1496,7 +1740,7 @@ class RichVineDB {
       window.RichVineFirebase.saveLog(log);
     }
 
-    // Settle all stated fees when Already Fully Paid is checked, or cascade partial payment intelligently
+    // Settle all stated fees when Already Fully Paid is checked, or route partial payment through strict waterfall
     if (initialFullyPaid) {
       this.settleStudentAllFees(student.id, {
         includeUpcomingExternal: initialIncludeUpcoming,
@@ -1506,90 +1750,21 @@ class RichVineDB {
         description: `Already Fully Paid at enrollment (All fees set for learner — ${initialPaymentDate})`
       });
     } else if (initialPaid > 0) {
-      const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
       const cfg = db.config || {};
-      const catalog = this.getCompulsoryFeeCatalog();
-      const rules = this.getCompulsoryFeeRules(student.learnerType, student.currentClass, student, cfg.currentTerm);
-      let rem = r2(initialPaid);
-      const items = [];
-
-      const tuitionTarget = r2(student.openingArrears + student.termFee);
-      if (tuitionTarget > 0 && rem > 0) {
-        const tAlloc = r2(Math.min(rem, tuitionTarget));
-        if (tAlloc > 0) {
-          items.push({
-            category: "school_fees",
-            categoryName: "Tuition Fees",
-            amount: tAlloc,
-            description: `Initial tuition payment at enrollment (${initialPaymentDate})`
-          });
-          rem = r2(rem - tAlloc);
-        }
-      }
-
-      if (rem > 0) {
-        (rules.requiredFees || []).forEach(f => {
-          if (f.id === "tuition" || rem <= 0) return;
-          const exp = r2(Number(student.compulsoryFees[f.id]) || 0);
-          if (exp <= 0) return;
-          const alloc = r2(Math.min(rem, exp));
-          if (alloc > 0) {
-            items.push({
-              category: catalog[f.id]?.aliases?.[0] || f.id,
-              categoryName: f.label,
-              amount: alloc,
-              description: "Initial compulsory fee payment at enrollment"
-            });
-            rem = r2(rem - alloc);
-          }
-        });
-      }
-
-      if (rem > 0) {
-        (rules.upcomingFees || []).forEach(u => {
-          if (rem <= 0) return;
-          const exp = r2(Number(student.compulsoryFees[u.id]) || 0);
-          if (exp <= 0) return;
-          const alloc = r2(Math.min(rem, exp));
-          if (alloc > 0) {
-            items.push({
-              category: catalog[u.id]?.aliases?.[0] || u.id,
-              categoryName: u.label,
-              amount: alloc,
-              description: "External exam payment at enrollment"
-            });
-            rem = r2(rem - alloc);
-          }
-        });
-      }
-
-      if (rem > 0) {
-        const tuitionItem = items.find(it => it.category === "school_fees");
-        if (tuitionItem) {
-          tuitionItem.amount = r2(tuitionItem.amount + rem);
-        } else {
-          items.push({
-            category: "school_fees",
-            categoryName: "Tuition Fees",
-            amount: rem,
-            description: `Initial school fee payment at enrollment (${initialPaymentDate})`
-          });
-        }
-      }
-
       this.addPayment({
         studentId: student.id,
         studentName: `${student.firstName} ${student.lastName}`,
         studentClass: student.currentClass,
-        items,
+        category: "school_fees",
+        categoryName: "Tuition Fees",
+        amount: initialPaid,
         paymentMethod: initialPaymentMethod,
         reference: `ENROLL-${student.regNo.replace(/[^A-Za-z0-9]/g, "")}`,
         session: cfg.currentSession || "2026/2027",
         term: cfg.currentTerm || "1st Term",
         date: initialPaymentDate,
         status: "Confirmed",
-        description: `Initial payment recorded at enrollment (${initialPaymentDate})`,
-        details: { description: `Initial payment recorded at enrollment (Backdated payment: ${initialPaymentDate})` }
+        details: { description: `Initial payment recorded at enrollment (${initialPaymentDate})` }
       });
     }
 
@@ -1835,6 +2010,9 @@ class RichVineDB {
         arrearsPaid: Number(bal.arrearsPaid) || 0,
         compulsoryExpected: Number(bal.compulsoryExpected) || 0,
         compulsoryBalance: Number(bal.compulsoryBalance) || 0,
+        optionalExpected: Number(bal.optionalExpected) || 0,
+        optionalBalance: Number(bal.optionalBalance) || 0,
+        totalBill: Number(bal.totalBill) || 0,
         closingBalance,
         rolledOverTo: `${targetSession} (${targetTerm})`,
         recordedAt: nowIso
@@ -1844,6 +2022,8 @@ class RichVineDB {
         s.openingArrears = closingBalance;
         s.arrears = closingBalance;
       }
+      // Reset optional items given for the completed term so unpaid balance carried into arrears isn't double-billed
+      s.optionalFees = {};
 
       if (convertNewToRegular && s.learnerType === "New") {
         s.learnerType = "Regular";
@@ -2120,41 +2300,51 @@ class RichVineDB {
     payment.recordedBy = RichVineDB._getAdminUser("Super Admin");
     payment.section = getSectionByClass(payment.studentClass)?.id || "junior";
 
-    // ── Multi-item handling & validation ───────────────────────────────
+    // ── Multi-item handling & strict fee waterfall allocation ────────────
+    let rawItems;
     if (Array.isArray(payment.items) && payment.items.length > 0) {
-      payment.items = payment.items.map(it => ({
+      rawItems = payment.items.map(it => ({
         category: it.category || "misc_1",
         categoryName: it.categoryName || "Miscellaneous",
         description: (it.description || "").trim(),
         amount: Number(it.amount) || 0,
         details: it.details || {}
       }));
-      payment.itemCount = payment.items.length;
-      payment.amount = Math.round(payment.items.reduce((sum, it) => sum + it.amount, 0) * 100) / 100;
-
-      if (payment.items.length === 1) {
-        payment.category = payment.items[0].category;
-        payment.categoryName = payment.items[0].categoryName;
-        payment.description = payment.items[0].description || payment.description || payment.items[0].categoryName;
-      } else {
-        payment.category = "multi";
-        const distinctCats = [...new Set(payment.items.map(it => it.categoryName))];
-        payment.categoryName = distinctCats.join(", ");
-        payment.description = payment.description || payment.items.map(it =>
-          `${it.categoryName}${it.description ? ' (' + it.description + ')' : ''}: ₦${Number(it.amount).toLocaleString(undefined, {minimumFractionDigits:2})}`
-        ).join("; ");
-      }
     } else {
-      payment.amount = Number(payment.amount) || 0;
-      payment.description = (payment.description || payment.details?.description || "").trim();
-      payment.items = [{
+      const singleAmt = Number(payment.amount) || 0;
+      const singleDesc = (payment.description || payment.details?.description || "").trim();
+      rawItems = [{
         category: payment.category,
         categoryName: payment.categoryName,
-        description: payment.description,
-        amount: payment.amount,
+        description: singleDesc,
+        amount: singleAmt,
         details: payment.details || {}
       }];
-      payment.itemCount = 1;
+    }
+
+    const skipWaterfall = Boolean(payment.skipWaterfall);
+    delete payment.skipWaterfall;
+    const wf = (payment.studentId && !skipWaterfall)
+      ? this.allocateTuitionWaterfall(payment.studentId, rawItems)
+      : { items: rawItems.filter(it => it.amount > 0), wasAutoAllocated: false };
+
+    payment.items = wf.items;
+    payment.itemCount = payment.items.length;
+    payment.amount = Math.round(payment.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) * 100) / 100;
+
+    if (payment.items.length === 1) {
+      payment.category = payment.items[0].category;
+      payment.categoryName = payment.items[0].categoryName;
+      payment.description = payment.items[0].description || payment.description || payment.items[0].categoryName;
+    } else if (payment.items.length > 1) {
+      payment.category = "multi";
+      const distinctCats = [...new Set(payment.items.map(it => it.categoryName))];
+      payment.categoryName = distinctCats.join(", ");
+      payment.description = (wf.wasAutoAllocated || !payment.description)
+        ? payment.items.map(it =>
+            `${it.categoryName}${it.description ? ' (' + it.description + ')' : ''}: ₦${Number(it.amount).toLocaleString(undefined, {minimumFractionDigits:2})}`
+          ).join("; ")
+        : payment.description;
     }
 
     const paymentAmount = Number(payment.amount);

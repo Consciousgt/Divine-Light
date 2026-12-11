@@ -1,12 +1,14 @@
 rules_version = '2';
 
 // ===============================================================
-// BursarIQ - Cloud Firestore Security Rules v7
+// BursarIQ - Cloud Firestore Security Rules v8
 // Application: JAC MARY Group of School Financial, Accounting & Inventory Web App
 // Firebase Project: divine-light-c53a7
 // Institution: JAC MARY GROUP OF SCHOOL
 // Academic Session: 2026/2027
-// Last Updated: 2026-12-09
+// Last Updated: 2026-12-10
+// Changelog v8:
+//   - Updated `students` validator (`isValidStudent`) to support optional `optionalFees` (map) for Sport Wear & Textbooks tracking and total-bill calculation
 // Changelog v7:
 //   - Updated `students` validator (`isValidStudent`) to support optional `compulsoryFees` (map) and `financialHistory` (list) for term/session rollover and permanent learner financial archives (regardless of Withdrawn/Graduated status)
 // Changelog v6:
@@ -133,6 +135,7 @@ service cloud.firestore {
         validOptionalString('enrolledTerm', 0, 30) &&
         validOptionalString('enrolledSession', 0, 30) &&
         (!('compulsoryFees' in data) || data.compulsoryFees is map) &&
+        (!('optionalFees' in data) || data.optionalFees is map) &&
         (!('financialHistory' in data) || data.financialHistory is list) &&
         validOptionalString('clearanceStatus', 0, 50) &&
         validOptionalString('clearanceDate', 0, 50) &&
